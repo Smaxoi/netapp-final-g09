@@ -25,10 +25,18 @@ import threading
 import time
 import uuid
 
+from ..errors import TIMEOUT
 from ..rules import compute_ranking, filter_candidates, verify_reveal
 
 #: `LOBBY.min_players` 固定為 2（§11.2）；`max_players` 才是 `--players`。
 MIN_PLAYERS = 2
+
+#: `--bots` 啟動的 AI 報的組別。規範只規定名稱為 BOT-1…BOT-K（§5.3-4），
+#: 但 12/22 跳組對玩時要認得出來是誰的子行程，所以不用 `--team` 的預設 G00。
+BOT_TEAM = "G09"
+
+#: 回收子行程的等待上限（秒）。terminate 等這麼久沒死就 kill。
+BOT_STOP_TIMEOUT = 5.0
 
 
 class GameMixin:
@@ -269,9 +277,14 @@ class GameMixin:
 
         await self.wait_until(settled, self.a.commit_timeout)
 
+        # 沒送承諾的人：先告知再移出。§13 把「承諾逾時而被移出本局」
+        # 列在 `TIMEOUT` 底下且為致命，所以要送 ERROR 給當事人（不廣播）。
+        # 只改 status 不送的話，對方永遠不知道自己為何不在局裡。
         for p in players:
             if p.commit is None:
                 p.status = "REMOVED"    # 移出本局，之後連廣播都收不到
+                if p.conn is not None and not p.conn.closed:
+                    p.conn.error(TIMEOUT)   # fatal，送完自動關連線
 
         order = [p.pid for p in players if p.status == "ALIVE"]
         if len(order) < MIN_PLAYERS:
@@ -508,6 +521,7 @@ class GameMixin:
         self.game_id = self.new_game_id()
         self.open_log(self.game_id)
         try:
+            await self.start_bots()
             if not await self.lobby_phase():
                 self.broadcast_aborted()
                 return
@@ -522,6 +536,7 @@ class GameMixin:
             self.phase = "OVER"
             self.games_played += 1
             self.close_all_conns()
+            await self.stop_bots()
             self.close_log()
 
     # ==================================================================
@@ -544,10 +559,6 @@ class GameMixin:
         下一局。`run_game()` 自己會在 `finally` 裡關掉本局所有連線並遞增
         `games_played`，這裡只負責「開場前清乾淨、散場後收乾淨」。
         """
-        if self.a.bots:
-            self._say("warning: --bots 尚未實作（B17），不會啟動 AI 子行程",
-                      stream=sys.stderr)
-
         loop = asyncio.get_running_loop()
         # reuse_address 就是 SO_REUSEADDR；asyncio 在 POSIX 預設開啟、
         # Windows 預設關閉，所以明確指定，三種作業系統行為才一致。
@@ -572,6 +583,111 @@ class GameMixin:
             await server.wait_closed()
             self.close_all_conns()
             self.close_log()
+
+    # ==================================================================
+    # B17：--bots 子行程（§5.3-4）
+    # ==================================================================
+
+    async def start_bots(self) -> None:
+        """啟動 K 個本組 `ai` 子行程，名稱依序 BOT-1…BOT-K（§5.3-4）。
+
+        三個容易踩到的點：
+
+        * **連哪裡。** `--host 0.0.0.0` 是「監聽所有介面」，不是一個可以連的
+          位址，所以這種情況要連 `127.0.0.1`；其餘照 `--host` 連。
+        * **`stdin` 必須是 DEVNULL。** 子行程跟伺服器共用同一個終端機，
+          若讓它繼承 stdin，兩邊會搶同一份輸入，莊家的 `start` 可能被 AI 吃掉。
+        * **一個 bot 起不來不能拖垮整台伺服器**（§5.3-1）。起不來就只警告，
+          大廳照樣等其他玩家。
+
+        子行程的環境另外指定 UTF-8：Windows 把伺服器的 stdout 導向檔案或管線
+        時，子行程繼承到的是系統 ANSI 編碼（這台是 cp932），AI 印中文會直接
+        `UnicodeEncodeError` 死掉。帶 `--quiet` 是為了不讓 K 個 AI 的輸出蓋掉
+        莊家主控台，環境變數則是連 traceback 都不會被編碼問題二次傷害。
+        """
+        if not self.a.bots or self.bot_procs:
+            return
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+        for index in range(1, self.a.bots + 1):
+            name = f"BOT-{index}"
+            try:
+                proc = await asyncio.create_subprocess_exec(
+                    *self.bot_command(name),
+                    stdin=asyncio.subprocess.DEVNULL, env=env)
+            except OSError as exc:          # 找不到解譯器、權限不足…
+                self._say(f"warning: 無法啟動 {name}：{exc}", stream=sys.stderr)
+                continue
+            self.bot_procs.append(proc)
+        if self.bot_procs:
+            self._say(f"已啟動 {len(self.bot_procs)}/{self.a.bots} 個 AI 子行程"
+                      f"（BOT-1…BOT-{self.a.bots}）→ "
+                      f"{self.bot_host()}:{self.a.port}")
+
+    def bot_host(self) -> str:
+        """子行程要連的位址（§5.3-4）。
+
+        `0.0.0.0` 與 `::` 是「監聽所有介面」的意思，不是可以連的位址，
+        這種情況要改連回環位址；其餘照 `--host` 連。
+        """
+        return "127.0.0.1" if self.a.host in ("0.0.0.0", "::", "") else self.a.host
+
+    def bot_command(self, name: str) -> list:
+        """啟動一個 `ai` 子行程的完整命令。
+
+        `--quiet` 是為了不讓 K 個 AI 的輸出蓋掉莊家主控台；
+        `--team` 不用預設的 G00，12/22 跳組對玩時要認得出來是誰的 AI。
+        """
+        return [sys.executable, self._entry_script(), "ai",
+                "--host", self.bot_host(), "--port", str(self.a.port),
+                "--name", name, "--team", BOT_TEAM, "--quiet"]
+
+    async def stop_bots(self) -> None:
+        """一局結束後回收子行程（§5.3-4）。
+
+        先 `terminate()`，等 `BOT_STOP_TIMEOUT` 秒，還活著就 `kill()`。
+        全部 terminate 完才一起等，K 個 bot 的等待時間不會疊加。
+
+        **一定要收。** `--games 0` 時每局都起 K 個，不收就一局漏 K 個殭屍行程；
+        而且 §5.3-6 要求主持完指定局數後行程自行結束，留著沒收的子行程會讓
+        `asyncio.run()` 在收尾時卡住。
+        """
+        procs, self.bot_procs = self.bot_procs, []
+        for proc in procs:
+            if proc.returncode is None:
+                try:
+                    proc.terminate()
+                except (ProcessLookupError, OSError):
+                    pass                    # 自己已經結束了
+        for proc in procs:
+            if not await self._reap(proc):
+                try:
+                    proc.kill()
+                except (ProcessLookupError, OSError):
+                    pass
+                await self._reap(proc)
+
+    @staticmethod
+    async def _reap(proc) -> bool:
+        """等一個子行程結束；逾時回 False。"""
+        try:
+            await asyncio.wait_for(proc.wait(), BOT_STOP_TIMEOUT)
+        except (asyncio.TimeoutError, TimeoutError):
+            return False
+        return True
+
+    @staticmethod
+    def _entry_script() -> str:
+        """本組程式的進入點。
+
+        §6.4-1 的前置檢查直接執行根目錄的 `bc.py`，所以正常情況下
+        `sys.argv[0]` 就是它。萬一不是（例如從別處匯入這個套件），
+        退回套件旁邊的 `bc.py`，而不是猜一個名字。
+        """
+        argv0 = os.path.abspath(sys.argv[0]) if sys.argv and sys.argv[0] else ""
+        if os.path.basename(argv0) == "bc.py" and os.path.isfile(argv0):
+            return argv0
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        return os.path.join(root, "bc.py")
 
     # ------------------------------------------------------------------
     # 主控台（§5.3-8）

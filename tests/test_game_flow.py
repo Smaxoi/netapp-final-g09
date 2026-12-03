@@ -321,6 +321,36 @@ def test_player_who_never_commits_is_removed_and_game_aborts():
     asyncio.run(main())
 
 
+def test_player_who_never_commits_gets_a_fatal_timeout_error():
+    """承諾逾時要送致命 `ERROR TIMEOUT` 給當事人（§13）。
+
+    只把 status 改成 REMOVED 是不夠的：對方永遠不知道自己為何不在局裡，
+    對局也不會因為一個人沒承諾而停下來。三人局裡兩人有承諾，所以局繼續跑。
+    """
+    async def main():
+        with tempfile.TemporaryDirectory() as log_dir:
+            srv = Server(make_args(log_dir, players=3, commit_timeout=0.05,
+                                   guess_timeout=0.05, feedback_timeout=0.05,
+                                   reveal_timeout=0.05, max_turns=2))
+            task = asyncio.create_task(srv.run_game())
+            a, b, silent = Client("甲"), Client("乙"), Client("丙")
+            for client in (a, b, silent):
+                await join(srv, client)
+            assert await until(lambda: a.conn.has("GAME_START"))
+
+            srv.dispatch(a.conn, {"type": "COMMIT", "commit": a.commit})
+            srv.dispatch(b.conn, {"type": "COMMIT", "commit": b.commit})
+            await asyncio.wait_for(task, 5)
+
+            assert silent.conn.errors == ["TIMEOUT"]
+            assert silent.conn.player.status == "REMOVED"
+            # 有承諾的人不該收到任何 ERROR，也不該被連帶移出。
+            assert a.conn.errors == [] and b.conn.errors == []
+            assert a.conn.has("COMMITS") and "COMMITS" not in [
+                m["type"] for m in silent.conn.sent]
+    asyncio.run(main())
+
+
 def test_commits_message_lists_every_player_still_in():
     async def main():
         with tempfile.TemporaryDirectory() as log_dir:
