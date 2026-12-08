@@ -151,6 +151,23 @@ class C1ToC9Tests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertNotIn("p1", agent.candidates)
 
+    async def test_c8_turn_result_removes_departed_opponents(self):
+        agent = self.make_agent()
+        agent.candidates = {
+            "p2": ["1234"],
+            "p3": ["2345"],
+            "p4": ["3456"],
+            "p5": ["4567"],
+        }
+        await agent.handle_turn_result({
+            "guess": "0123",
+            "results": [],
+            "eliminated": ["p2"],
+            "forfeited": ["p3"],
+            "disqualified": ["p4"],
+        })
+        self.assertEqual(set(agent.candidates), {"p5"})
+
     async def test_c9_full_automatic_event_sequence(self):
         agent = self.make_agent()
         agent.player_id = "p1"

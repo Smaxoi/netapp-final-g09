@@ -25,6 +25,12 @@ def choose_guess(candidate_sets: dict[str, list[str]] | None = None) -> str:
         nonempty = [cands for cands in candidate_sets.values() if cands]
         if nonempty:
             target = min(nonempty, key=len)
+
+            # 第一手尚無任何資訊；完整 5040 候選時直接使用固定合法開局，
+            # 避免為了等價結果掃描 256 × 5040 次 score()。
+            if len(target) == len(ALL_NUMBERS):
+                return ALL_NUMBERS[0]
+
             best_guess = target[0]
             best_key = (-1, -len(target))
 

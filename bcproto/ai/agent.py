@@ -170,7 +170,17 @@ class AIAgent:
 
     # C8：TURN_RESULT → 用每一則更新所有對手候選集合
     async def handle_turn_result(self, msg: dict):
-        """用每一則 TURN_RESULT 的回報更新所有對手候選集合。"""
+        """用每一則回報更新候選，並移除已離場的對手。"""
+        # 這些玩家不會再參與後續回合，也不會再送 FEEDBACK；保留他們
+        # 會讓 most-parts 策略一直選到已經縮成單一答案的離場玩家。
+        departed = {
+            player_id
+            for field in ("eliminated", "forfeited", "disqualified")
+            for player_id in msg.get(field, [])
+        }
+        for player_id in departed:
+            self.candidates.pop(player_id, None)
+
         guess_value = msg.get("guess")
         if guess_value is None:
             return
