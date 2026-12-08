@@ -16,10 +16,12 @@ except ImportError:
 
 
 def choose_guess(candidate_sets: dict[str, list[str]] | None = None) -> str:
-    """C10 most-parts 策略。
+    """以期望剩餘候選數選擇喊數。
 
-    鎖定候選最少的對手，從該候選集合中挑選能產生最多種
-    (A, B) 分割的喊數。同分時選擇最大分組較小的喊數。
+    鎖定候選最少的對手，評估每個喊數的回報分割。若秘密在目前候選中
+    均勻分布，下一回合候選數的期望值為 ``sum(size ** 2) / N``；
+    選擇這個值最小的喊數，等價於最大化資訊獲益。候選很多時只均勻
+    取樣 256 個合法喊數，以確保每回合能在時限內完成。
     """
     if candidate_sets:
         nonempty = [cands for cands in candidate_sets.values() if cands]
@@ -32,7 +34,8 @@ def choose_guess(candidate_sets: dict[str, list[str]] | None = None) -> str:
                 return ALL_NUMBERS[0]
 
             best_guess = target[0]
-            best_key = (-1, -len(target))
+            # key 越小越好：期望剩餘數、最壞分組、負分割數。
+            best_key = (float("inf"), float("inf"), 0)
 
             if len(target) <= _MAX_GUESSES_TO_EVALUATE:
                 guess_pool = target
@@ -47,9 +50,12 @@ def choose_guess(candidate_sets: dict[str, list[str]] | None = None) -> str:
                     result = score(guess, secret)
                     partitions[result] = partitions.get(result, 0) + 1
 
-                # 最大化分割數；同分時最小化最大分組大小。
-                key = (len(partitions), -max(partitions.values()))
-                if key > best_key:
+                sizes = list(partitions.values())
+                expected_remaining = sum(size * size for size in sizes) / len(target)
+                # 先最小化期望剩餘候選；同分時最小化最大分組，
+                # 最後偏好多分割，讓結果穩定且更容易快速收斂。
+                key = (expected_remaining, max(sizes), -len(sizes))
+                if key < best_key:
                     best_key = key
                     best_guess = guess
             return best_guess
