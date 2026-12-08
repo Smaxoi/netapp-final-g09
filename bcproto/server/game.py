@@ -20,13 +20,23 @@ import asyncio
 import json
 import os
 import random
+import sys
+import threading
 import time
 import uuid
 
+from ..errors import TIMEOUT
 from ..rules import compute_ranking, filter_candidates, verify_reveal
 
 #: `LOBBY.min_players` 固定為 2（§11.2）；`max_players` 才是 `--players`。
 MIN_PLAYERS = 2
+
+#: `--bots` 啟動的 AI 報的組別。規範只規定名稱為 BOT-1…BOT-K（§5.3-4），
+#: 但 12/22 跳組對玩時要認得出來是誰的子行程，所以不用 `--team` 的預設 G00。
+BOT_TEAM = "G09"
+
+#: 回收子行程的等待上限（秒）。terminate 等這麼久沒死就 kill。
+BOT_STOP_TIMEOUT = 5.0
 
 
 class GameMixin:
@@ -267,9 +277,14 @@ class GameMixin:
 
         await self.wait_until(settled, self.a.commit_timeout)
 
+        # 沒送承諾的人：先告知再移出。§13 把「承諾逾時而被移出本局」
+        # 列在 `TIMEOUT` 底下且為致命，所以要送 ERROR 給當事人（不廣播）。
+        # 只改 status 不送的話，對方永遠不知道自己為何不在局裡。
         for p in players:
             if p.commit is None:
                 p.status = "REMOVED"    # 移出本局，之後連廣播都收不到
+                if p.conn is not None and not p.conn.closed:
+                    p.conn.error(TIMEOUT)   # fatal，送完自動關連線
 
         order = [p.pid for p in players if p.status == "ALIVE"]
         if len(order) < MIN_PLAYERS:
@@ -506,6 +521,7 @@ class GameMixin:
         self.game_id = self.new_game_id()
         self.open_log(self.game_id)
         try:
+            await self.start_bots()
             if not await self.lobby_phase():
                 self.broadcast_aborted()
                 return
@@ -520,4 +536,280 @@ class GameMixin:
             self.phase = "OVER"
             self.games_played += 1
             self.close_all_conns()
+            await self.stop_bots()
             self.close_log()
+
+    # ==================================================================
+    # B18：行程生命週期（§5.3-6、§5.3-7、§5.3-8）
+    # ==================================================================
+
+    async def serve(self) -> None:
+        """開埠、連續主持 `--games` 局，然後讓行程自行結束。
+
+        規範點名的三件事都在這裡：
+
+        * **`SO_REUSEADDR`**（§5.3-7）。自我測試會連續開關同一個埠，不設這個
+          選項會卡在前一次的 TIME_WAIT 而 bind 失敗。
+        * **`--games` 迴圈**（§5.3-6）。`0` 表示不限；做完指定局數就回傳，
+          監聽埠與主控台執行緒都不留，行程自行結束。
+        * **主控台只在真的終端機才讀**（§5.3-8）。stdin 是 `/dev/null`、`NUL`、
+          管線或已關閉時完全不讀，伺服器照樣正常運作。
+
+        局與局之間監聽埠一直開著，所以上一局結束後連進來的人會留在大廳等
+        下一局。`run_game()` 自己會在 `finally` 裡關掉本局所有連線並遞增
+        `games_played`，這裡只負責「開場前清乾淨、散場後收乾淨」。
+        """
+        loop = asyncio.get_running_loop()
+        # reuse_address 就是 SO_REUSEADDR；asyncio 在 POSIX 預設開啟、
+        # Windows 預設關閉，所以明確指定，三種作業系統行為才一致。
+        server = await asyncio.start_server(
+            self.handle_conn, self.a.host, self.a.port, reuse_address=True)
+
+        bound = ", ".join(self._socket_names(server))
+        games = "不限" if self.a.games == 0 else str(self.a.games)
+        self._say(f"BC/1.0 server 監聽 {bound}；--players {self.a.players}、--games {games}")
+        if self._stdin_is_console():
+            self._say("主控台：輸入 start 可在 2 人以上時提早開局")
+            threading.Thread(target=self._console_loop, args=(loop,),
+                             daemon=True, name="bc-console").start()
+
+        try:
+            while self.a.games == 0 or self.games_played < self.a.games:
+                self.reset_for_new_game()
+                await self.run_game()
+                self._say(f"第 {self.games_played} 局結束（game_id={self.game_id}）")
+        finally:
+            server.close()
+            await server.wait_closed()
+            self.close_all_conns()
+            self.close_log()
+
+    # ==================================================================
+    # B17：--bots 子行程（§5.3-4）
+    # ==================================================================
+
+    async def start_bots(self) -> None:
+        """啟動 K 個本組 `ai` 子行程，名稱依序 BOT-1…BOT-K（§5.3-4）。
+
+        三個容易踩到的點：
+
+        * **連哪裡。** `--host 0.0.0.0` 是「監聽所有介面」，不是一個可以連的
+          位址，所以這種情況要連 `127.0.0.1`；其餘照 `--host` 連。
+        * **`stdin` 必須是 DEVNULL。** 子行程跟伺服器共用同一個終端機，
+          若讓它繼承 stdin，兩邊會搶同一份輸入，莊家的 `start` 可能被 AI 吃掉。
+        * **一個 bot 起不來不能拖垮整台伺服器**（§5.3-1）。起不來就只警告，
+          大廳照樣等其他玩家。
+
+        子行程的環境另外指定 UTF-8：Windows 把伺服器的 stdout 導向檔案或管線
+        時，子行程繼承到的是系統 ANSI 編碼（這台是 cp932），AI 印中文會直接
+        `UnicodeEncodeError` 死掉。帶 `--quiet` 是為了不讓 K 個 AI 的輸出蓋掉
+        莊家主控台，環境變數則是連 traceback 都不會被編碼問題二次傷害。
+        """
+        if not self.a.bots or self.bot_procs:
+            return
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+        for index in range(1, self.a.bots + 1):
+            name = f"BOT-{index}"
+            try:
+                proc = await asyncio.create_subprocess_exec(
+                    *self.bot_command(name),
+                    stdin=asyncio.subprocess.DEVNULL, env=env)
+            except OSError as exc:          # 找不到解譯器、權限不足…
+                self._say(f"warning: 無法啟動 {name}：{exc}", stream=sys.stderr)
+                continue
+            self.bot_procs.append(proc)
+        if self.bot_procs:
+            self._say(f"已啟動 {len(self.bot_procs)}/{self.a.bots} 個 AI 子行程"
+                      f"（BOT-1…BOT-{self.a.bots}）→ "
+                      f"{self.bot_host()}:{self.a.port}")
+
+    def bot_host(self) -> str:
+        """子行程要連的位址（§5.3-4）。
+
+        `0.0.0.0` 與 `::` 是「監聽所有介面」的意思，不是可以連的位址，
+        這種情況要改連回環位址；其餘照 `--host` 連。
+        """
+        return "127.0.0.1" if self.a.host in ("0.0.0.0", "::", "") else self.a.host
+
+    def bot_command(self, name: str) -> list:
+        """啟動一個 `ai` 子行程的完整命令。
+
+        `--quiet` 是為了不讓 K 個 AI 的輸出蓋掉莊家主控台；
+        `--team` 不用預設的 G00，12/22 跳組對玩時要認得出來是誰的 AI。
+        """
+        return [sys.executable, self._entry_script(), "ai",
+                "--host", self.bot_host(), "--port", str(self.a.port),
+                "--name", name, "--team", BOT_TEAM, "--quiet"]
+
+    async def stop_bots(self) -> None:
+        """一局結束後回收子行程（§5.3-4）。
+
+        先 `terminate()`，等 `BOT_STOP_TIMEOUT` 秒，還活著就 `kill()`。
+        全部 terminate 完才一起等，K 個 bot 的等待時間不會疊加。
+
+        **一定要收。** `--games 0` 時每局都起 K 個，不收就一局漏 K 個殭屍行程；
+        而且 §5.3-6 要求主持完指定局數後行程自行結束，留著沒收的子行程會讓
+        `asyncio.run()` 在收尾時卡住。
+        """
+        procs, self.bot_procs = self.bot_procs, []
+        for proc in procs:
+            if proc.returncode is None:
+                try:
+                    proc.terminate()
+                except (ProcessLookupError, OSError):
+                    pass                    # 自己已經結束了
+        for proc in procs:
+            if not await self._reap(proc):
+                try:
+                    proc.kill()
+                except (ProcessLookupError, OSError):
+                    pass
+                await self._reap(proc)
+
+    @staticmethod
+    async def _reap(proc) -> bool:
+        """等一個子行程結束；逾時回 False。"""
+        try:
+            await asyncio.wait_for(proc.wait(), BOT_STOP_TIMEOUT)
+        except (asyncio.TimeoutError, TimeoutError):
+            return False
+        return True
+
+    @staticmethod
+    def _entry_script() -> str:
+        """本組程式的進入點。
+
+        §6.4-1 的前置檢查直接執行根目錄的 `bc.py`，所以正常情況下
+        `sys.argv[0]` 就是它。萬一不是（例如從別處匯入這個套件），
+        退回套件旁邊的 `bc.py`，而不是猜一個名字。
+        """
+        argv0 = os.path.abspath(sys.argv[0]) if sys.argv and sys.argv[0] else ""
+        if os.path.basename(argv0) == "bc.py" and os.path.isfile(argv0):
+            return argv0
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        return os.path.join(root, "bc.py")
+
+    # ------------------------------------------------------------------
+    # 主控台（§5.3-8）
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _stdin_is_console() -> bool:
+        """stdin 是不是真的終端機。
+
+        POSIX 上 `isatty()` 就夠了。Windows 不行：`NUL` 也是字元裝置，
+        `isatty()` 對它一樣回 True，所以 `stdin=DEVNULL` 啟動的伺服器會被
+        誤判成有主控台。只有真的 console 才拿得到 console mode，用這個補判。
+        """
+        stdin = sys.stdin
+        if stdin is None:
+            return False
+        try:
+            if not stdin.isatty():
+                return False
+            fd = stdin.fileno()
+        except (OSError, ValueError):
+            return False
+        if os.name != "nt":
+            return True
+        try:
+            import ctypes
+            import msvcrt
+
+            mode = ctypes.c_ulong()
+            handle = msvcrt.get_osfhandle(fd)
+            return bool(ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)))
+        except (OSError, ValueError, AttributeError, ImportError):
+            return False
+
+    def _console_loop(self, loop) -> None:
+        """在獨立的 daemon 執行緒裡讀主控台命令（§5.3-8）。
+
+        不用 `loop.run_in_executor()`：`asyncio.run()` 收尾時會 join 預設執行緒
+        池，而 `readline()` 會一直卡著等按鍵，行程就永遠不會結束——正好違反
+        §5.3-6 的「主持完指定局數後行程必須自行結束」。daemon 執行緒不會被
+        join，所以該結束的時候結束得掉。
+
+        迴圈在 EOF 自然結束（`for line in sys.stdin`）。
+        """
+        try:
+            for line in sys.stdin:
+                command = line.strip().lower()
+                if command == "start":
+                    loop.call_soon_threadsafe(self._request_start)
+                elif command:
+                    self._say(f"未知的主控台命令：{command!r}（只支援 start）",
+                              stream=sys.stderr)
+        except (OSError, ValueError):
+            # stdin 中途被關掉：不讀就是了，不能影響對局。
+            pass
+
+    def _request_start(self) -> None:
+        """主控台的 `start`：在事件迴圈裡改欄位，然後敲鐘。
+
+        `lobby_phase()` 的 `ready()` 讀 `manual_start`，所以這裡一定要
+        `changed.set()`，否則大廳會繼續睡到有人加入才醒。
+        """
+        self.manual_start = True
+        self.changed.set()
+
+    # ------------------------------------------------------------------
+    # 局與局之間
+    # ------------------------------------------------------------------
+
+    def reset_for_new_game(self) -> None:
+        """清掉上一局的狀態，讓大廳重新開放（§5.3-6）。
+
+        只在 `run_game()` 之前呼叫，中間沒有 await，所以不會清掉兩局之間
+        剛連進來的人：那時還沒有人能完成 `HELLO`。連線本身不清空，只丟掉
+        已關閉的——監聽埠一直開著，新連線要留給下一局。
+        """
+        self.phase = "LOBBY"
+        self.turn_id = 0
+        self.guesser = None
+        self.guess_open = False
+        self.cur_guess = None
+        self.fb_open = False
+        self.responders = []
+        self.feedback = {}
+        self.reveal_wait = set()
+        self.players = {}
+        self.next_id = 1
+        self.manual_start = False
+        self.game_id = None
+        self.conns = {conn for conn in self.conns if not conn.closed}
+        self.changed.set()
+
+    # ------------------------------------------------------------------
+    # 給莊家看的輸出
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _say(text: str, *, stream=None) -> None:
+        """印一行給莊家看的訊息，絕不讓它弄掉伺服器。
+
+        Windows 把 stdout 導向檔案或管線時用的是系統 ANSI 編碼（這台機器是
+        cp932），中文可能編不出來而拋 `UnicodeEncodeError`。伺服器不能因為
+        一行提示字就當掉（§5.3-1），所以編不出來就退回 ASCII 轉義。
+        """
+        if stream is None:
+            stream = sys.stdout
+        try:
+            print(text, file=stream, flush=True)
+        except UnicodeEncodeError:
+            print(text.encode("ascii", "backslashreplace").decode("ascii"),
+                  file=stream, flush=True)
+        except (OSError, ValueError):
+            pass            # stdout 被關掉也不該影響對局
+
+    @staticmethod
+    def _socket_names(server) -> list:
+        """監聽中的位址，純粹為了印出來給莊家看。"""
+        names = []
+        for sock in server.sockets or ():
+            try:
+                host, port = sock.getsockname()[:2]
+            except OSError:          # pragma: no cover - 極少見
+                continue
+            names.append(f"[{host}]:{port}" if ":" in str(host) else f"{host}:{port}")
+        return names or ["?"]
