@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
 import secrets
 import json
 import os
 import time
 import uuid
 
-from ..messages import commit, feedback, reveal
+from ..messages import commit, feedback, guess as build_guess, reveal
 from ..rules import make_commit, score, verify_reveal
 from ..validators import valid_feedback, valid_number
+from ..wire import MAX_LINE, decode_line, encode
+from .ui import AsyncInput, parse_feedback_input, parse_secret_input
+from ..messages import hello, pong
 
 
 class ClientJSONLLogger:
@@ -270,6 +274,143 @@ class ClientDisplay:
                 for r in self.ranking
             ))
         return "\n".join(lines)
+
+
+async def run(args) -> None:
+    """C1～C16 的人類客戶端入口。
+
+    網路接收與終端輸入都以 async 方式進行；秘密與回報的實際計算交給
+    :class:`ClientSession`，畫面狀態交給 :class:`ClientDisplay`。
+    """
+    from .ui import confirm_feedback
+
+    session = ClientSession()
+    display = ClientDisplay()
+    input_reader = AsyncInput()
+    writer = None
+
+    async def send(msg: dict) -> None:
+        if writer is None:
+            return
+        writer.write(encode(msg))
+        await writer.drain()
+        logger.log("send", msg)
+
+    try:
+        logger = ClientJSONLLogger(getattr(args, "client_log_dir", "client-logs"))
+        reader, writer = await asyncio.open_connection(
+            args.host, args.port, limit=MAX_LINE - 1
+        )
+        await send(hello(args.name, args.team, "human"))
+        print(f"已連線至 {args.host}:{args.port}，等待伺服器開始遊戲。")
+
+        while True:
+            raw = await reader.readline()
+            if not raw:
+                display.connection_lost()
+                print(display.close_reason)
+                break
+            msg, error = decode_line(raw)
+            if error:
+                print(f"收到無法解析的伺服器訊息：{error}")
+                continue
+            if msg is None:
+                continue
+            logger.log("recv", msg)
+            kind = msg.get("type")
+
+            if kind == "WELCOME":
+                session.handle_welcome(msg)
+            elif kind == "GAME_START":
+                display.handle(msg)
+                # 每局都重新設定秘密；輸入錯誤會留在提示迴圈，不會送出半成品。
+                player_id = session.player_id
+                session = ClientSession()
+                session.player_id = player_id
+                while True:
+                    print("請輸入本局秘密（四位不重複數字）：", end="", flush=True)
+                    try:
+                        secret = parse_secret_input(await input_reader.get_line())
+                        break
+                    except ValueError as exc:
+                        print(f"輸入錯誤：{exc}")
+                await send(session.set_secret(secret))
+            elif kind == "PING":
+                await send(pong(msg["nonce"]) if "nonce" in msg else pong())
+            elif kind == "TURN":
+                display.handle(msg)
+                if msg.get("guesser") != session.player_id:
+                    continue
+                while True:
+                    print(f"第 {msg.get('turn_id')} 回合，請輸入喊數：", end="", flush=True)
+                    try:
+                        value = parse_secret_input(await input_reader.get_line())
+                        break
+                    except ValueError as exc:
+                        print(f"輸入錯誤：{exc}")
+                await send(build_guess(msg["turn_id"], value))
+            elif kind == "GUESS_MADE":
+                display.handle(msg)
+                if session.secret is None or session.player_id not in msg.get("responders", []):
+                    continue
+                turn_id, guessed_value = msg["turn_id"], msg["guess"]
+                draft = session.prepare_feedback(turn_id, guessed_value)
+                print(f"回合 {turn_id}，對方喊數 {guessed_value}，預填回報 {draft['a']}A{draft['b']}B")
+                while True:
+                    answer = (await input_reader.get_line()).strip()
+                    if not answer:
+                        await send(session.submit_feedback(turn_id))
+                        break
+                    try:
+                        a, b = parse_feedback_input(answer)
+                        changed = (a, b) != (draft["a"], draft["b"])
+                        if changed:
+                            confirmed = await confirm_feedback(
+                                input_reader, turn_id, guessed_value, {"a": a, "b": b}
+                            )
+                            if not confirmed:
+                                print("已取消修改，請重新輸入；直接按 Enter 可採用預填值。")
+                                continue
+                        await send(session.submit_feedback(turn_id, a, b, confirmed=changed))
+                        break
+                    except ValueError as exc:
+                        print(f"輸入錯誤：{exc}")
+            elif kind == "TURN_RESULT":
+                display.handle(msg)
+                print(display.render())
+            elif kind == "REVEAL_REQUEST":
+                display.handle(msg)
+                try:
+                    await send(session.reveal_message())
+                except ValueError as exc:
+                    print(f"無法揭示秘密：{exc}")
+            elif kind == "REVEALED":
+                display.handle(msg)
+                try:
+                    result = session.verify_revealed(msg)
+                    if result is not None:
+                        print(f"本地揭示驗證：{result['local_verdict']}（與伺服器一致：{result['consistent']}）")
+                except ValueError as exc:
+                    print(f"本地揭示驗證失敗：{exc}")
+            elif kind in {"LOBBY", "GAME_OVER", "ERROR"}:
+                display.handle(msg)
+                print(display.render())
+                if kind == "ERROR" and msg.get("fatal"):
+                    break
+            else:
+                # 未知伺服器訊息依協定忽略，但仍已寫入日誌。
+                continue
+    except (OSError, ValueError) as exc:
+        display.connection_lost(exc)
+        print(display.close_reason)
+    finally:
+        if writer is not None:
+            writer.close()
+            wait_closed = getattr(writer, "wait_closed", None)
+            if wait_closed is not None:
+                await wait_closed()
+        if "logger" in locals():
+            logger.close()
 
 
 

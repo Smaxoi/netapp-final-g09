@@ -3,6 +3,19 @@ import random
 import secrets
 import sys
 
+
+def _make_stdout_encoding_safe() -> None:
+    """讓重導到 cp932 等窄字元集的 stdout 不會使 AI 崩潰。
+
+    無法表示的狀態文字會以 ASCII escape 輸出；協定封包仍一律走 wire.encode，
+    不受這個顯示層設定影響。
+    """
+    try:
+        sys.stdout.reconfigure(errors="backslashreplace")
+    except (AttributeError, OSError):
+        # 測試替身或特殊輸出串流可能沒有 reconfigure；保留原本串流行為。
+        pass
+
 # 匯入放在bcproto/wire.py的A1(encode)跟A2(decode_line)
 try:
     from bcproto.wire import MAX_LINE, decode_line, encode
@@ -230,6 +243,7 @@ class AIAgent:
 
     async def run(self):
         """C1～C9：連線、收包分派，並自動跑完一局。"""
+        _make_stdout_encoding_safe()
         print(f"[C1] 嘗試連線至 {self.host}:{self.port} ...")
         try:
             # MAX_LINE 包含結尾 LF；StreamReader 的 limit 不包含分隔符，故減 1。
