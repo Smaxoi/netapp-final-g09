@@ -9,8 +9,8 @@ import os
 import time
 import uuid
 
-from ..messages import commit, feedback, guess as build_guess, reveal
-from ..rules import make_commit, score, verify_reveal
+from ..messages import build_client_message, commit, feedback, guess as build_guess, reveal
+from ..rules import ALL_NUMBERS, filter_candidates, make_commit, score, verify_reveal
 from ..validators import valid_feedback, valid_number
 from ..wire import MAX_LINE, decode_line, encode
 from .ui import AsyncInput, parse_feedback_input, parse_secret_input
@@ -83,6 +83,11 @@ class ClientSession:
         if self.secret is None or self.salt is None:
             raise ValueError("尚未設定秘密")
         return reveal(self.secret, self.salt)
+
+    @staticmethod
+    def chat_message(text: str) -> dict:
+        """建立聊天訊息；命令列介面以 ``/chat 內容`` 呼叫。"""
+        return build_client_message("CHAT", text=text)
 
     def prepare_feedback(self, turn_id: int, guess: str) -> dict:
         """依自己的秘密預填 FEEDBACK，並保存草稿供畫面修改。"""
@@ -174,17 +179,32 @@ class ClientDisplay:
         self.events: list[str] = []
         self.closed = False
         self.close_reason: str | None = None
+        self.rules: dict = {}
+        self.turn_started: float | None = None
+        self.turn_timeout: float | None = None
+        self.candidates: dict[str, list[str]] = {}
+        self.chat: list[dict] = []
+        self.player_id: str | None = None
 
     def handle(self, msg: dict) -> None:
         """接收一則 server 訊息並更新畫面狀態。"""
         kind = msg.get("type")
-        if kind == "LOBBY":
+        if kind == "WELCOME":
+            # 保存身分，讓後續 GAME_START 初始化時只建立「對手」候選集合。
+            self.player_id = msg.get("player_id")
+        elif kind == "LOBBY":
             self.phase = "LOBBY"
             self.lobby_players = list(msg.get("players", []))
             self.events.append(f"大廳：{len(self.lobby_players)} 位玩家")
         elif kind == "GAME_START":
             self.phase = "COMMIT"
             self.order = list(msg.get("order", []))
+            self.rules = dict(msg.get("rules", {}))
+            self.candidates = {
+                player_id: list(ALL_NUMBERS)
+                for player_id in self.order
+                if player_id != self.player_id
+            }
             self.events.append(f"遊戲開始，輪轉順序：{' → '.join(self.order)}")
         elif kind == "TURN":
             self.phase = "PLAY"
@@ -193,10 +213,14 @@ class ClientDisplay:
             self.alive = list(msg.get("alive", []))
             self.current_guess = None
             self.responders = []
+            self.turn_started = time.monotonic()
+            self.turn_timeout = self.rules.get("guess_timeout")
             self.events.append(f"第 {self.turn_id} 回合：{self.guesser} 喊數")
         elif kind == "GUESS_MADE":
             self.current_guess = msg.get("guess")
             self.responders = list(msg.get("responders", []))
+            self.turn_started = time.monotonic()
+            self.turn_timeout = self.rules.get("feedback_timeout")
             self.events.append(
                 f"{msg.get('guesser')} 猜 {self.current_guess}，回報者：{', '.join(self.responders)}"
             )
@@ -206,9 +230,29 @@ class ClientDisplay:
             self.eliminated.extend(msg.get("eliminated", []))
             self.forfeited.extend(msg.get("forfeited", []))
             self.disqualified.extend(msg.get("disqualified", []))
+            guess_value = msg.get("guess")
+            if guess_value is not None:
+                for row in msg.get("results", []):
+                    player_id = row.get("player", row.get("player_id"))
+                    if player_id in self.candidates:
+                        self.candidates[player_id] = filter_candidates(
+                            self.candidates[player_id], guess_value,
+                            row["a"], row["b"]
+                        )
+            for player_id in (
+                msg.get("eliminated", [])
+                + msg.get("forfeited", [])
+                + msg.get("disqualified", [])
+            ):
+                self.candidates.pop(player_id, None)
             self.events.append(
                 f"第 {msg.get('turn_id')} 回合判定：{self._format_results(msg.get('results', []))}"
             )
+        elif kind == "CHAT":
+            entry = {"from": msg.get("from", msg.get("player", "?")),
+                     "text": msg.get("text", "")}
+            self.chat.append(entry)
+            self.events.append(f"聊天｜{entry['from']}：{entry['text']}")
         elif kind == "REVEALED":
             self.reveals.append(dict(msg))
             self.events.append(
@@ -245,6 +289,9 @@ class ClientDisplay:
     def render(self) -> str:
         """回傳可直接印到終端機的完整資訊摘要。"""
         lines = [f"階段：{self.phase}"]
+        if self.turn_started is not None and self.turn_timeout is not None:
+            remaining = max(0.0, self.turn_timeout - (time.monotonic() - self.turn_started))
+            lines.append(f"剩餘時間：{remaining:.1f} 秒")
         if self.close_reason:
             lines.append(self.close_reason)
         if self.lobby_players:
@@ -258,6 +305,16 @@ class ClientDisplay:
             lines.append(f"目前回合：{self.turn_id}，喊數者：{self.guesser}")
         if self.current_guess is not None:
             lines.append(f"目前喊數：{self.current_guess}；回報者：{', '.join(self.responders)}")
+        if self.candidates:
+            lines.append("對手剩餘候選：" + ", ".join(
+                f"{player_id}={len(cands)}"
+                for player_id, cands in self.candidates.items()
+                if player_id != self.player_id
+            ))
+        if self.chat:
+            lines.append("聊天：" + "；".join(
+                f"{entry['from']}：{entry['text']}" for entry in self.chat[-5:]
+            ))
         if self.eliminated:
             lines.append("淘汰：" + ", ".join(self.eliminated))
         if self.forfeited:
@@ -296,6 +353,20 @@ async def run(args) -> None:
         await writer.drain()
         logger.log("send", msg)
 
+    async def read_user_line() -> str | None:
+        """讀取輸入；在任何輸入提示中都支援 ``/chat 文字``。"""
+        line = await input_reader.get_line()
+        if line.strip().lower().startswith("/chat "):
+            text = line.strip()[6:].strip()
+            if text:
+                try:
+                    await send(session.chat_message(text))
+                    print(f"聊天（自己）：{text}")
+                except ValueError as exc:
+                    print(f"聊天訊息錯誤：{exc}")
+            return None
+        return line
+
     try:
         logger = ClientJSONLLogger(getattr(args, "client_log_dir", "client-logs"))
         reader, writer = await asyncio.open_connection(
@@ -321,6 +392,7 @@ async def run(args) -> None:
 
             if kind == "WELCOME":
                 session.handle_welcome(msg)
+                display.handle(msg)
             elif kind == "GAME_START":
                 display.handle(msg)
                 # 每局都重新設定秘密；輸入錯誤會留在提示迴圈，不會送出半成品。
@@ -330,7 +402,10 @@ async def run(args) -> None:
                 while True:
                     print("請輸入本局秘密（四位不重複數字）：", end="", flush=True)
                     try:
-                        secret = parse_secret_input(await input_reader.get_line())
+                        line = await read_user_line()
+                        if line is None:
+                            continue
+                        secret = parse_secret_input(line)
                         break
                     except ValueError as exc:
                         print(f"輸入錯誤：{exc}")
@@ -344,7 +419,10 @@ async def run(args) -> None:
                 while True:
                     print(f"第 {msg.get('turn_id')} 回合，請輸入喊數：", end="", flush=True)
                     try:
-                        value = parse_secret_input(await input_reader.get_line())
+                        line = await read_user_line()
+                        if line is None:
+                            continue
+                        value = parse_secret_input(line)
                         break
                     except ValueError as exc:
                         print(f"輸入錯誤：{exc}")
@@ -357,7 +435,10 @@ async def run(args) -> None:
                 draft = session.prepare_feedback(turn_id, guessed_value)
                 print(f"回合 {turn_id}，對方喊數 {guessed_value}，預填回報 {draft['a']}A{draft['b']}B")
                 while True:
-                    answer = (await input_reader.get_line()).strip()
+                    line = await read_user_line()
+                    if line is None:
+                        continue
+                    answer = line.strip()
                     if not answer:
                         await send(session.submit_feedback(turn_id))
                         break
@@ -378,6 +459,10 @@ async def run(args) -> None:
             elif kind == "TURN_RESULT":
                 display.handle(msg)
                 print(display.render())
+            elif kind == "CHAT":
+                display.handle(msg)
+                entry = display.chat[-1]
+                print(f"聊天｜{entry['from']}：{entry['text']}")
             elif kind == "REVEAL_REQUEST":
                 display.handle(msg)
                 try:
@@ -411,6 +496,3 @@ async def run(args) -> None:
                 await wait_closed()
         if "logger" in locals():
             logger.close()
-
-
-
