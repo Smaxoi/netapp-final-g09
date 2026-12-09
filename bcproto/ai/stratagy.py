@@ -60,3 +60,4 @@ def choose_guess(candidate_sets: dict[str, list[str]] | None = None) -> str:
                     best_guess = guess
             return best_guess
     return random.choice(ALL_NUMBERS)
+
