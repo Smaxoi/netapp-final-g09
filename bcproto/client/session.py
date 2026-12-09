@@ -17,6 +17,16 @@ from .ui import AsyncInput, parse_feedback_input, parse_secret_input
 from ..messages import hello, pong
 
 
+def _make_stdout_encoding_safe() -> None:
+    """避免 Windows cp932 重導輸出時，client 因中文提示而崩潰。"""
+    try:
+        import sys
+        sys.stdout.reconfigure(errors="backslashreplace")
+    except (AttributeError, OSError, ValueError):
+        # 測試替身或已關閉的輸出串流可能沒有 reconfigure。
+        pass
+
+
 class ClientJSONLLogger:
     """C16：寫入 client 專用目錄的 JSON Lines 日誌。"""
 
@@ -340,6 +350,7 @@ async def run(args) -> None:
     :class:`ClientSession`，畫面狀態交給 :class:`ClientDisplay`。
     """
     from .ui import confirm_feedback
+    _make_stdout_encoding_safe()
 
     session = ClientSession()
     display = ClientDisplay()
