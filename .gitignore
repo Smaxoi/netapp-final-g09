@@ -9,6 +9,7 @@ bc_selftest.py
 
 # 開發期間產生的伺服器日誌（要繳交的另外挑進 docs/evidence/）
 logs/
+client-logs/
 *.log
 
 # 自我測試輸出
@@ -35,6 +36,7 @@ desktop.ini
 # 交接說明，內部文件
 CLAUDE.md
 AGENTS.md
+handoff.md
 
 # 本次簡報講稿，內部文件
 11-10講稿-*.md
