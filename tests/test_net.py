@@ -135,6 +135,40 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.receive(reader))["type"], "WELCOME")
         self.assertEqual((await self.receive(reader))["type"], "LOBBY")
 
+    async def test_single_byte_reads_preserve_unicode_crlf_and_message_order(self):
+        # Force actual StreamReader.read() calls to return at most one byte.
+        # This deterministically splits UTF-8 characters, CRLF and JSON tokens.
+        original_read = self.server._read_chunk
+        chunks = []
+
+        async def read_one(reader, size, closed_wait, timeout):
+            chunk = await original_read(reader, min(size, 1), closed_wait, timeout)
+            if chunk:
+                chunks.append(chunk)
+            return chunk
+
+        name = "唐偉捷😀"
+        text = "中文聊天🙂"
+        frames = [hello(name, "G09", "human"), {"type": "CHAT", "text": text},
+                  {"type": "PING", "nonce": "一"}, {"type": "PING", "nonce": "二"}]
+        raw = b"".join(encode(msg)[:-1] + b"\r\n" for msg in frames)
+        with patch.object(self.server, "_read_chunk", side_effect=read_one):
+            reader, writer = await self.client()
+            writer.write(raw)
+            await writer.drain()
+            welcome = await self.receive(reader)
+            self.assertEqual(welcome["type"], "WELCOME")
+            self.assertEqual((await self.receive(reader))["type"], "LOBBY")
+            self.assertEqual(await self.receive(reader),
+                             {"type": "CHAT", "from": welcome["player_id"], "text": text})
+            for nonce in ["一", "二"]:
+                self.assertEqual(await self.receive(reader), {"type": "PONG", "nonce": nonce})
+        self.assertEqual(b"".join(chunks), raw)
+        self.assertTrue(all(len(chunk) == 1 for chunk in chunks))
+        player = self.server.players[welcome["player_id"]]
+        self.assertEqual(player.name, name)
+        self.assertEqual(player.conn.error_count, 0)
+
     async def test_blank_bad_json_and_hello_in_same_tcp_write(self):
         reader, writer = await self.client()
         writer.write(b"\n\r\nnot json\n" + encode(hello("one", "G09", "ai")))
@@ -303,6 +337,42 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
         await self.send(writer, {"type": "GUESS", "turn_id": True, "guess": "0275"})
         await self.assert_error(reader, "BAD_FIELD")
 
+    async def test_boolean_guess_turn_ids_do_not_consume_the_guess(self):
+        reader, writer, player = await self.joined()
+        self.server.phase = "PLAY"
+        self.server.turn_id = 1  # True == 1 must not let JSON true pass.
+        self.server.guesser = player.pid
+        self.server.guess_open = True
+        for turn in [True, False]:
+            await self.send(writer, {"type": "GUESS", "turn_id": turn, "guess": "0275"})
+            await self.assert_error(reader, "BAD_FIELD")
+            self.assertIsNone(self.server.cur_guess)
+            self.assertTrue(self.server.guess_open)
+        writer.write(encode({"type": "GUESS", "turn_id": 1, "guess": "0275"})
+                     + encode({"type": "PING", "nonce": "accepted"}))
+        await writer.drain()
+        self.assertEqual(await self.receive(reader), {"type": "PONG", "nonce": "accepted"})
+        self.assertEqual(self.server.cur_guess, "0275")
+        self.assertFalse(self.server.guess_open)
+        self.assertEqual(player.conn.error_count, 2)
+
+    async def test_nonascii_guesses_can_be_corrected_to_leading_zero_ascii(self):
+        reader, writer, player = await self.joined()
+        self.server.phase = "PLAY"
+        self.server.turn_id = 1
+        self.server.guesser = player.pid
+        self.server.guess_open = True
+        for guess in ["１２３４", "١٢٣٤", "１２34"]:
+            await self.send(writer, {"type": "GUESS", "turn_id": 1, "guess": guess})
+            await self.assert_error(reader, "INVALID_VALUE")
+            self.assertIsNone(self.server.cur_guess)
+            self.assertTrue(self.server.guess_open)
+        writer.write(encode({"type": "GUESS", "turn_id": 1, "guess": "0275"})
+                     + encode({"type": "PING"}))
+        await writer.drain()
+        self.assertEqual(await self.receive(reader), {"type": "PONG"})
+        self.assertEqual(self.server.cur_guess, "0275")
+
     async def test_feedback_fills_existing_dict_without_publishing_results(self):
         reader, writer, player = await self.joined()
         self.server.phase = "PLAY"
@@ -321,6 +391,27 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
         sent_types = [row["msg"]["type"] for row in self.logs() if row["dir"] == "send"]
         self.assertEqual(sent_types, ["WELCOME", "LOBBY", "ERROR"])
 
+    async def test_boolean_feedback_fields_do_not_consume_the_response(self):
+        reader, writer, player = await self.joined()
+        self.server.phase = "PLAY"
+        self.server.turn_id = 1
+        self.server.fb_open = True
+        self.server.responders = [player.pid]
+        feedback_ref = self.server.feedback
+        for field in ["turn_id", "a", "b"]:
+            for value in [True, False]:
+                msg = {"type": "FEEDBACK", "turn_id": 1, "a": 1, "b": 2, field: value}
+                await self.send(writer, msg)
+                await self.assert_error(reader, "BAD_FIELD")
+                self.assertIs(self.server.feedback, feedback_ref)
+                self.assertEqual(feedback_ref, {})
+        writer.write(encode({"type": "FEEDBACK", "turn_id": 1, "a": 1, "b": 2})
+                     + encode({"type": "PING"}))
+        await writer.drain()
+        self.assertEqual(await self.receive(reader), {"type": "PONG"})
+        self.assertEqual(feedback_ref, {player.pid: (1, 2)})
+        self.assertEqual(player.conn.error_count, 6)
+
     async def test_invalid_feedback_can_be_corrected(self):
         reader, writer, player = await self.joined()
         self.server.phase = "PLAY"
@@ -333,6 +424,22 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
         await self.send(writer, {"type": "FEEDBACK", "turn_id": 3, "a": 4, "b": 0})
         await self.changed_until(lambda: player.pid in self.server.feedback)
         self.assertEqual(self.server.feedback[player.pid], (4, 0))
+
+    async def test_nonascii_reveal_preserves_wait_entry_until_corrected(self):
+        reader, writer, player = await self.joined()
+        self.server.phase = "END"
+        self.server.reveal_wait.add(player.pid)
+        for secret in ["１２３４", "١٢٣٤", "１２34"]:
+            await self.send(writer, {"type": "REVEAL", "secret": secret, "salt": SALT})
+            await self.assert_error(reader, "INVALID_VALUE")
+            self.assertIsNone(player.reveal)
+            self.assertIn(player.pid, self.server.reveal_wait)
+        writer.write(encode({"type": "REVEAL", "secret": "0275", "salt": SALT})
+                     + encode({"type": "PING"}))
+        await writer.drain()
+        self.assertEqual(await self.receive(reader), {"type": "PONG"})
+        self.assertEqual(player.reveal, ("0275", SALT))
+        self.assertNotIn(player.pid, self.server.reveal_wait)
 
     async def test_reveal_only_discards_own_wait_entry_and_can_retry_format(self):
         reader, writer, player = await self.joined()

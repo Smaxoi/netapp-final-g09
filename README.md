@@ -168,7 +168,10 @@ python bc.py ai --host 127.0.0.1 --port 5040 --name G09-AI --team G09 --quiet
 | `--port` | `5040` | TCP 埠號 |
 | `--name` | 必填 | 玩家名稱，1–20 字，同局不可重複 |
 | `--team` | `G00` | 組別代碼，例如 `G07` |
+| `--client-log-dir` | `client-logs` | （僅 `client`）人類客戶端日誌目錄 |
 | `--quiet` | — | （僅 `ai`）減少輸出 |
+
+`ai` 尚未提供日誌目錄介面，因此不接受 `--client-log-dir`，避免參數被靜默忽略。
 
 > 12/22 跨組對玩時，玩家名稱須以組別代碼開頭：`G09-AI`、`G09-小明`。
 
@@ -240,6 +243,18 @@ AI 為每位存活對手維護一個候選集合，並以**每一則 `TURN_RESUL
 
 ## 測試
 
+### 本組測試
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+測試包含協定層、CLI、遊戲引擎、玩家端，以及實際啟動 AI 子行程完成連續兩局的整合測試。
+其中 100 局策略模擬耗時較長。最新本機結果見 [本機驗證](docs/evidence/本機驗證.md)。
+PDF §16.3 的 bool、ASCII 數字、TCP 切行、Windows 編碼及 §13 fatal 判定，
+另有 [核對紀錄與整合案例](docs/協定陷阱核對.md)。
+
 ### 協定自我測試工具
 
 課程提供的 `bc_selftest.py` 共 **48 項**檢查：
@@ -276,6 +291,19 @@ nc -vz 主機 5040
 Test-NetConnection 主機 -Port 5040
 ```
 
+亦可從外部網路執行本組工具並保存 TCP 連通證據：
+
+```bash
+python tools/check_endpoint.py --host HOST --port 5040 --output docs/evidence/external-tcp.json
+```
+
+工具只連線後關閉，不加入大廳。部署與登記流程見 [部署與登記](docs/部署與登記.md)。
+TCP 成功仍須另外確認完整協定對局與助教外部驗收。
+
+Windows 背景啟動可使用 `tools/start_server.ps1 -Port 8000`；4 人到齊自動開局，
+不讀取主控台命令。執行狀態放 `runtime/`，正式伺服器日誌仍放 `logs/`。
+目前路由器把對外 TCP 5040 轉到本機 8000；外部玩家使用 5040，server 的本機監聽仍為 8000。
+
 ---
 
 ## 時程
@@ -294,7 +322,18 @@ Test-NetConnection 主機 -Port 5040
 
 | 工具 | 用途 | 範圍 |
 |---|---|---|
-| `______` | `______` | `______` |
+| OpenAI Codex | 協助唐偉捷理解規範、協定層與入口實作、測試、部署工具、報告與投影片 | A1～A13、S8 及其測試；`tools/check_endpoint.py`、`tools/start_server.ps1`、`tools/build_protocol_slides.py` 與 S14／S16／S22 個人文件 |
+
+上列記錄唐偉捷的工具使用範圍；其他組員的使用情形由各自補充，完整聲明另併入設計報告。
+
+唐偉捷負責的 [報告章節草稿](docs/唐偉捷報告章節.md) 與
+[答辯筆記](docs/唐偉捷答辯筆記.md) 已整理；全組最終報告仍需整合並輸出 PDF。
+
+S16 個人投影片已提供 [可編輯 PowerPoint](docs/唐偉捷協定層簡報.pptx)、
+[PDF](docs/唐偉捷協定層簡報.pdf) 與 [HTML](docs/唐偉捷協定層簡報.html)，共六頁，
+PPTX 內含每頁講稿備註，供全組合併。內容來源為 `docs/唐偉捷簡報資料.json`；
+若需重新產生 PPTX／HTML，安裝 `tools/requirements-slides.txt` 後執行
+`python tools/build_protocol_slides.py`。PDF 可從 HTML 瀏覽器列印另存，或由 PowerPoint 匯出。
 
 > 依規範 7.2 節，可以使用生成式 AI 工具輔助開發，但必須說明使用的工具、用途與範圍。
 > 每位組員都要能解釋所繳交的每一段程式。

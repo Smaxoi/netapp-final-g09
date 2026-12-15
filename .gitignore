@@ -10,6 +10,7 @@ bc_selftest.py
 # 開發期間產生的伺服器日誌（要繳交的另外挑進 docs/evidence/）
 logs/
 client-logs/
+runtime/
 *.log
 
 # 自我測試輸出
