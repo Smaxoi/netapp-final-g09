@@ -1,0 +1,54 @@
+{
+  "checked_at": "2026-12-16T00:47:00+08:00",
+  "scope": "external_tcp_plus_same_lan_public_address_protocol",
+  "host": "49.158.24.127",
+  "public_port": 5040,
+  "internal_host": "192.168.0.191",
+  "internal_port": 8000,
+  "nodes": {
+    "de2.node.check-host.net": [
+      "de",
+      "Germany",
+      "Langen",
+      "185.244.28.180",
+      "AS212000"
+    ],
+    "ir1.node.check-host.net": [
+      "ir",
+      "Iran",
+      "Tehran",
+      "185.105.238.209",
+      "AS47430"
+    ]
+  },
+  "results": {
+    "de2.node.check-host.net": [
+      {
+        "address": "49.158.24.127",
+        "time": 0.248153
+      }
+    ],
+    "ir1.node.check-host.net": [
+      {
+        "address": "49.158.24.127",
+        "time": 0.377402
+      }
+    ]
+  },
+  "report": "https://check-host.net/check-report/5fd0f617k8",
+  "protocol_check": {
+    "checked_at_utc": "2026-12-15T16:47:13.892883+00:00",
+    "scope": "public_address_protocol_from_same_lan",
+    "host": "49.158.24.127",
+    "port": 5040,
+    "ok": true,
+    "response": {
+      "type": "ERROR",
+      "code": "UNEXPECTED",
+      "message": "Message is not allowed in the current phase or role.",
+      "fatal": true
+    }
+  },
+  "full_external_game_verified": false,
+  "course_registration_verified": false
+}

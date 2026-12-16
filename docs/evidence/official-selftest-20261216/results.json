@@ -1,0 +1,297 @@
+{
+  "tool": "bc_selftest",
+  "total": 48,
+  "passed": 48,
+  "skipped": [],
+  "checks": [
+    {
+      "group": "A1",
+      "label": "2 人：10 局皆正常結束且恰有一位第一名",
+      "ok": true,
+      "note": "10 個日誌檔"
+    },
+    {
+      "group": "A1",
+      "label": "2 人：所有揭示驗證皆為 OK",
+      "ok": true,
+      "note": "共 20 則 REVEALED"
+    },
+    {
+      "group": "A1",
+      "label": "3 人：10 局皆正常結束且恰有一位第一名",
+      "ok": true,
+      "note": "10 個日誌檔"
+    },
+    {
+      "group": "A1",
+      "label": "3 人：所有揭示驗證皆為 OK",
+      "ok": true,
+      "note": "共 30 則 REVEALED"
+    },
+    {
+      "group": "A1",
+      "label": "4 人：10 局皆正常結束且恰有一位第一名",
+      "ok": true,
+      "note": "10 個日誌檔"
+    },
+    {
+      "group": "A1",
+      "label": "4 人：所有揭示驗證皆為 OK",
+      "ok": true,
+      "note": "共 40 則 REVEALED"
+    },
+    {
+      "group": "A1",
+      "label": "5 人：10 局皆正常結束且恰有一位第一名",
+      "ok": true,
+      "note": "10 個日誌檔"
+    },
+    {
+      "group": "A1",
+      "label": "5 人：所有揭示驗證皆為 OK",
+      "ok": true,
+      "note": "共 50 則 REVEALED"
+    },
+    {
+      "group": "A1",
+      "label": "6 人：10 局皆正常結束且恰有一位第一名",
+      "ok": true,
+      "note": "10 個日誌檔"
+    },
+    {
+      "group": "A1",
+      "label": "6 人：所有揭示驗證皆為 OK",
+      "ok": true,
+      "note": "共 60 則 REVEALED"
+    },
+    {
+      "group": "A1",
+      "label": "非 JSON → BAD_JSON（非致命）",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "HELLO 之前送其他訊息 → UNEXPECTED（致命）",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "致命錯誤後伺服器關閉連線",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "主版本不符 → VERSION_UNSUPPORTED",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "HELLO 缺 kind → BAD_FIELD（致命）",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "HELLO 空白名稱 → INVALID_VALUE（致命）",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "單行超過 4096 位元組 → LINE_TOO_LONG",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "連線後 10 秒未送 HELLO → TIMEOUT",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "合法 HELLO → WELCOME",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "名稱重複 → NAME_TAKEN",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "人數到齊 → GAME_START 含完整 rules",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "開局後加入 → GAME_IN_PROGRESS",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "承諾階段喊數 → UNEXPECTED",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "承諾值格式錯誤 → INVALID_VALUE",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "重複 COMMIT → DUPLICATE",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "COMMITS 廣播所有承諾值",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "PING → PONG 並回傳 nonce",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "CHAT 由伺服器轉播",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "未知類型 → UNKNOWN_TYPE",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "turn_id 為布林值 → BAD_FIELD",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "turn_id 不符 → STALE_TURN",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "數字重複的喊數 → INVALID_VALUE",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "非喊數者喊數 → NOT_YOUR_TURN",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "回報 3A1B → INVALID_VALUE",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "重複回報 → DUPLICATE",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "錯誤測試後遊戲仍正常結束",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "誠實玩家揭示驗證 OK",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "永遠回報 0A0B → 在 TURN_RESULT 的 disqualified 中被取消資格",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "被取消資格者在 GAME_OVER 無名次",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "一致地假裝另一個秘密 → 揭示判定 INCONSISTENT",
+      "ok": true,
+      "note": "假秘密 7503、真秘密 1306、判定 INCONSISTENT、bad_turns=[2, 4, 6, 8, 10]"
+    },
+    {
+      "group": "A1",
+      "label": "一致說謊者終局驗證後取消名次",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "揭示的秘密與承諾值不符 → BAD_COMMIT",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "斷線玩家出現在 TURN_RESULT 的 forfeited",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "棄權者名次低於所有被猜中者與存活者",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "回報逾時 → 該回合 forfeited",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "連續 2 次逾時未喊數 → 第 2 次跳過時棄權",
+      "ok": true,
+      "note": "跳過 2 次"
+    },
+    {
+      "group": "A1",
+      "label": "承諾逾時 → ERROR TIMEOUT 並移出本局",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "group": "A1",
+      "label": "承諾後不足 2 人 → GAME_OVER ABORTED",
+      "ok": true,
+      "note": ""
+    }
+  ],
+  "logdir": "C:\\Users\\qwert\\AppData\\Local\\Temp\\bc-selftest-pshszucp"
+}

@@ -200,10 +200,14 @@ python bc.py ai --host 127.0.0.1 --port 5040 --name G09-AI --team G09 --quiet
 ├── README.md             # 本說明文件
 ├── logs/                 # 伺服器日誌（每局一檔，JSON Lines）
 ├── docs/
-│   ├── 設計報告.pdf       # 10–15 頁
-│   └── 簡報.pdf          # 11/10 與期末投影片
+│   ├── 部署與登記.md      # 啟動、連線與登記步驟
+│   ├── 協定陷阱核對.md    # 規範與回歸案例
+│   └── evidence/         # 測試輸出、日誌與外網連通證據
+├── tools/                # TCP 探測與 Windows 背景啟動工具
 └── tests/                # 自行設計的測試與自我測試工具輸出
 ```
+
+正式設計報告 PDF 與全組期末投影片仍需另行完成。
 
 ---
 
@@ -257,13 +261,18 @@ PDF §16.3 的 bool、ASCII 數字、TCP 切行、Windows 編碼及 §13 fatal �
 
 ### 協定自我測試工具
 
-課程提供的 `bc_selftest.py` 共 **48 項**檢查：
+課程提供的 `bc_selftest.py` 共 **48 項**檢查，須另行取得。
+以下假設放在 `bc_selftest/bc_selftest.py`；`--server` 明確指定本專案根目錄的入口：
 
 ```bash
-python bc_selftest.py --server "python bc.py server" --port 5600 --json result.json
+python -X utf8 bc_selftest/bc_selftest.py --server "python -X utf8 bc.py server" --port 5600 --json result.json
 ```
 
 加上 `--skip-bots` 可略過最花時間的純 AI 對局一節（只跑 38 項）。
+2026/12/16 已重跑完整 48 項，全部通過、0 略過，包含 2～6 人各 10 局 AI 對戰。
+原始 [完整輸出](docs/evidence/official-selftest-20261216/stdout.txt) 與
+[逐項結果](docs/evidence/official-selftest-20261216/results.json) 已保存。
+此腳本測試本機 TCP；外部連通與完整跨組對局另外驗收。
 
 ### 對照課程參考實作
 
@@ -322,18 +331,9 @@ Windows 背景啟動可使用 `tools/start_server.ps1 -Port 8000`；4 人到齊�
 
 | 工具 | 用途 | 範圍 |
 |---|---|---|
-| OpenAI Codex | 協助唐偉捷理解規範、協定層與入口實作、測試、部署工具、報告與投影片 | A1～A13、S8 及其測試；`tools/check_endpoint.py`、`tools/start_server.ps1`、`tools/build_protocol_slides.py` 與 S14／S16／S22 個人文件 |
+| OpenAI Codex | 協助理解規範、協定層與入口實作、測試、部署工具及技術文件整理 | A1～A13、S8 及其測試；`tools/check_endpoint.py`、`tools/start_server.ps1`、README、進度表與 `docs/` 技術文件 |
 
-上列記錄唐偉捷的工具使用範圍；其他組員的使用情形由各自補充，完整聲明另併入設計報告。
-
-唐偉捷負責的 [報告章節草稿](docs/唐偉捷報告章節.md) 與
-[答辯筆記](docs/唐偉捷答辯筆記.md) 已整理；全組最終報告仍需整合並輸出 PDF。
-
-S16 個人投影片已提供 [可編輯 PowerPoint](docs/唐偉捷協定層簡報.pptx)、
-[PDF](docs/唐偉捷協定層簡報.pdf) 與 [HTML](docs/唐偉捷協定層簡報.html)，共六頁，
-PPTX 內含每頁講稿備註，供全組合併。內容來源為 `docs/唐偉捷簡報資料.json`；
-若需重新產生 PPTX／HTML，安裝 `tools/requirements-slides.txt` 後執行
-`python tools/build_protocol_slides.py`。PDF 可從 HTML 瀏覽器列印另存，或由 PowerPoint 匯出。
+上列記錄協定層與部署工具的使用範圍；其他模組的使用情形由負責組員補充，完整聲明另併入設計報告。
 
 > 依規範 7.2 節，可以使用生成式 AI 工具輔助開發，但必須說明使用的工具、用途與範圍。
 > 每位組員都要能解釋所繳交的每一段程式。

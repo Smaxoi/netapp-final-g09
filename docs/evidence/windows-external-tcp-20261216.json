@@ -1,0 +1,40 @@
+{
+  "checked_at": "2026-12-16T00:30:24+08:00",
+  "scope": "external_tcp_only",
+  "host": "49.158.24.127",
+  "port": 8000,
+  "nodes": {
+    "nl1.node.check-host.net": [
+      "nl",
+      "Netherlands",
+      "Amsterdam",
+      "185.209.161.145",
+      "AS14576"
+    ],
+    "tr2.node.check-host.net": [
+      "tr",
+      "Turkey",
+      "Istanbul",
+      "77.92.151.181",
+      "AS44620"
+    ]
+  },
+  "results": {
+    "nl1.node.check-host.net": [
+      {
+        "address": "49.158.24.127",
+        "time": 0.256084
+      }
+    ],
+    "tr2.node.check-host.net": [
+      {
+        "address": "49.158.24.127",
+        "time": 0.27865
+      }
+    ]
+  },
+  "report": "https://check-host.net/check-report/5fcfed9ek35f",
+  "bc_protocol_checked_on_local_interface": true,
+  "full_external_game_verified": false,
+  "course_registration_verified": false
+}

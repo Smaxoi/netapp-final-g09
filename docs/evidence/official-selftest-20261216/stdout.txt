@@ -1,0 +1,62 @@
+
+[1] 純 AI 對局：2–6 人各 10 局
+  [PASS] 2 人：10 局皆正常結束且恰有一位第一名（10 個日誌檔）
+  [PASS] 2 人：所有揭示驗證皆為 OK（共 20 則 REVEALED）
+    2 人對局回合數：最少 8、平均 9.7、最多 11
+  [PASS] 3 人：10 局皆正常結束且恰有一位第一名（10 個日誌檔）
+  [PASS] 3 人：所有揭示驗證皆為 OK（共 30 則 REVEALED）
+    3 人對局回合數：最少 9、平均 10.0、最多 12
+  [PASS] 4 人：10 局皆正常結束且恰有一位第一名（10 個日誌檔）
+  [PASS] 4 人：所有揭示驗證皆為 OK（共 40 則 REVEALED）
+    4 人對局回合數：最少 9、平均 10.8、最多 13
+  [PASS] 5 人：10 局皆正常結束且恰有一位第一名（10 個日誌檔）
+  [PASS] 5 人：所有揭示驗證皆為 OK（共 50 則 REVEALED）
+    5 人對局回合數：最少 10、平均 11.8、最多 16
+  [PASS] 6 人：10 局皆正常結束且恰有一位第一名（10 個日誌檔）
+  [PASS] 6 人：所有揭示驗證皆為 OK（共 60 則 REVEALED）
+    6 人對局回合數：最少 10、平均 11.5、最多 16
+
+[2] 連線與欄位錯誤處理
+  [PASS] 非 JSON → BAD_JSON（非致命）
+  [PASS] HELLO 之前送其他訊息 → UNEXPECTED（致命）
+  [PASS] 致命錯誤後伺服器關閉連線
+  [PASS] 主版本不符 → VERSION_UNSUPPORTED
+  [PASS] HELLO 缺 kind → BAD_FIELD（致命）
+  [PASS] HELLO 空白名稱 → INVALID_VALUE（致命）
+  [PASS] 單行超過 4096 位元組 → LINE_TOO_LONG
+  [PASS] 連線後 10 秒未送 HELLO → TIMEOUT
+  [PASS] 合法 HELLO → WELCOME
+  [PASS] 名稱重複 → NAME_TAKEN
+  [PASS] 人數到齊 → GAME_START 含完整 rules
+  [PASS] 開局後加入 → GAME_IN_PROGRESS
+  [PASS] 承諾階段喊數 → UNEXPECTED
+  [PASS] 承諾值格式錯誤 → INVALID_VALUE
+  [PASS] 重複 COMMIT → DUPLICATE
+  [PASS] COMMITS 廣播所有承諾值
+  [PASS] PING → PONG 並回傳 nonce
+  [PASS] CHAT 由伺服器轉播
+  [PASS] 未知類型 → UNKNOWN_TYPE
+  [PASS] 非喊數者喊數 → NOT_YOUR_TURN
+  [PASS] 回報 3A1B → INVALID_VALUE
+  [PASS] 重複回報 → DUPLICATE
+  [PASS] turn_id 為布林值 → BAD_FIELD
+  [PASS] turn_id 不符 → STALE_TURN
+  [PASS] 數字重複的喊數 → INVALID_VALUE
+  [PASS] 錯誤測試後遊戲仍正常結束
+  [PASS] 誠實玩家揭示驗證 OK
+
+[3] 說謊、斷線、逾時與棄權
+  [PASS] 永遠回報 0A0B → 在 TURN_RESULT 的 disqualified 中被取消資格
+  [PASS] 被取消資格者在 GAME_OVER 無名次
+  [PASS] 一致地假裝另一個秘密 → 揭示判定 INCONSISTENT（假秘密 7503、真秘密 1306、判定 INCONSISTENT、bad_turns=[2, 4, 6, 8, 10]）
+  [PASS] 一致說謊者終局驗證後取消名次
+  [PASS] 揭示的秘密與承諾值不符 → BAD_COMMIT
+  [PASS] 斷線玩家出現在 TURN_RESULT 的 forfeited
+  [PASS] 棄權者名次低於所有被猜中者與存活者
+  [PASS] 回報逾時 → 該回合 forfeited
+  [PASS] 連續 2 次逾時未喊數 → 第 2 次跳過時棄權（跳過 2 次）
+  [PASS] 承諾逾時 → ERROR TIMEOUT 並移出本局
+  [PASS] 承諾後不足 2 人 → GAME_OVER ABORTED
+
+通過 48 項，失敗 0 項（共 48 項）。日誌：C:\Users\qwert\AppData\Local\Temp\bc-selftest-pshszucp
+結果已存成 C:\Users\qwert\Desktop\Software_Engineering\netapp-final-g09\runtime\official-selftest-20261216-011935\result.json

@@ -1,0 +1,52 @@
+{
+  "scope": "local_cli_only",
+  "base_commit": "baba36d",
+  "python": "3.12.2",
+  "platform": "win32",
+  "exit_code": 0,
+  "arguments": [
+    "server",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "50822",
+    "--players",
+    "2",
+    "--bots",
+    "2",
+    "--games",
+    "2",
+    "--commit-timeout",
+    "5",
+    "--guess-timeout",
+    "5",
+    "--feedback-timeout",
+    "5",
+    "--reveal-timeout",
+    "5",
+    "--max-turns",
+    "40",
+    "--log-dir",
+    "docs/evidence/local-cli"
+  ],
+  "games": [
+    {
+      "log_file": "docs/evidence/local-cli/20261215-214840-a09da247e25c.jsonl",
+      "records": 95,
+      "game_id": "a09da247e25c",
+      "reason": "LAST_PLAYER",
+      "turns": 9,
+      "invalid_server_messages": 0
+    },
+    {
+      "log_file": "docs/evidence/local-cli/20261215-214840-a28404aa9836.jsonl",
+      "records": 103,
+      "game_id": "a28404aa9836",
+      "reason": "LAST_PLAYER",
+      "turns": 10,
+      "invalid_server_messages": 0
+    }
+  ],
+  "external_connectivity_verified": false,
+  "official_selftest_rerun": false
+}
