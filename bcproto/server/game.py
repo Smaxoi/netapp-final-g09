@@ -431,7 +431,11 @@ class GameMixin:
         抓。`forfeited` 依輪轉順序排。
         """
         player = self.players[guesser]
-        player.skips += 1
+        if not self.gone(guesser):
+            # §12.3-3 的措辭是「喊數者**若仍連線**，其連續跳過次數加 1」。
+            # 斷線者這一回合就判棄權，計數器對他已經沒有意義；照加不影響
+            # 行為，但數字會出現在日誌裡，跟規範對不上。
+            player.skips += 1
         forfeited = []
         if player.skips >= self.a.max_skips or self.gone(guesser):
             self.depart(player, "FORFEIT")
@@ -538,10 +542,17 @@ class GameMixin:
                 "bad_turns": bad_turns,
             })
 
-    async def end_phase(self) -> None:
+    async def end_phase(self, order: list | None = None) -> None:
         """終局揭示：仍存活者也要驗，通過才算 `SURVIVOR`（§14）。"""
         self.phase = "END"
-        survivors = [p for p in self.players.values() if p.status == "ALIVE"]
+        # 依輪轉順序取存活者，不用 self.players 的加入順序。§12.3-9 對回合中
+        # 的揭示明寫「依輪轉順序逐一驗證」，終局沒重述，但兩處用同一個順序
+        # 才一致；而且加入順序在別組眼中是隨機的，日誌對不起來。
+        # order 省略時退回加入順序，而不是空名單——漏掉存活者會讓終局
+        # 一個 REVEALED 都不送。
+        pids = order if order is not None else list(self.players)
+        survivors = [self.players[pid] for pid in pids
+                     if self.players[pid].status == "ALIVE"]
         if survivors:
             await self.collect_reveals(survivors, "GAME_END")
         for p in survivors:
@@ -592,7 +603,7 @@ class GameMixin:
                 self.broadcast_aborted()
                 return
             reason = await self.play_phase(order)
-            await self.end_phase()
+            await self.end_phase(order)
             self.broadcast_game_over(reason)
         finally:
             self.phase = "OVER"

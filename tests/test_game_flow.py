@@ -698,6 +698,92 @@ def test_reveal_request_goes_only_to_the_person_concerned():
     asyncio.run(main())
 
 
+
+def test_a_player_who_disconnects_during_reveal_is_still_listed_alive_next_turn():
+    """§12.6：`TURN_RESULT` 之後才斷線的人，下一回合仍要列在 `alive` 中。
+
+    規範把斷線切成兩種時機。斷在 `TURN_RESULT` 之前，當回合就列入
+    `forfeited`；斷在之後（例如揭示等待期間），**下一回合照常開始且仍把他
+    列在 `alive` 中**，輪到他喊數時視同立即逾時，在那一回合才判棄權。
+
+    差別看起來很細，但影響別組看到的 `TURN.alive`：提早把人拿掉，對方的
+    客戶端會算出跟我們不同的存活名單。這裡讓第三位在揭示等待期間斷線，
+    確認第 2 回合的 `alive` 還有他、而且他在第 2 回合才離場。
+    """
+    async def main():
+        with tempfile.TemporaryDirectory() as log_dir:
+            srv = Server(make_args(log_dir, players=3, reveal_timeout=0.05,
+                                   guess_timeout=0.3, feedback_timeout=0.3))
+            task = asyncio.create_task(srv.run_game())
+            cs = [Client("甲", "0275"), Client("乙", "1836"), Client("丙", "4901")]
+            try:
+                turn = await _reach_first_turn(srv, cs)
+                guesser = find(cs, turn["guesser"])
+                victim, leaver = [c for c in cs if c.pid != turn["guesser"]]
+
+                # 喊中 victim 的秘密，讓第 1 回合確實有人被猜中、進入揭示等待
+                srv.dispatch(srv.players[guesser.pid].conn,
+                             {"type": "GUESS", "turn_id": 1, "guess": victim.secret})
+                assert await until(lambda: guesser.conn.has("GUESS_MADE"))
+                srv.dispatch(srv.players[victim.pid].conn,
+                             {"type": "FEEDBACK", "turn_id": 1, "a": 4, "b": 0})
+                a, b = score(leaver.secret, victim.secret)
+                srv.dispatch(srv.players[leaver.pid].conn,
+                             {"type": "FEEDBACK", "turn_id": 1, "a": a, "b": b})
+
+                assert await until(lambda: guesser.conn.has("TURN_RESULT"))
+                assert guesser.conn.last("TURN_RESULT")["eliminated"] == [victim.pid]
+
+                # ★ TURN_RESULT 已送出、正在等被猜中者揭示——此刻第三位斷線
+                assert await until(lambda: victim.conn.has("REVEAL_REQUEST"))
+                leaver.conn.close()
+                srv.changed.set()
+
+                # until 的第二個參數是事件迴圈切換次數，不是秒數
+                assert await until(lambda: len(guesser.conn.of("TURN")) >= 2,
+                                   3000), "沒有第 2 回合"
+                second = guesser.conn.of("TURN")[1]
+                assert leaver.pid in second["alive"], "斷線者被提早從 alive 拿掉了"
+
+                await asyncio.wait_for(task, 8)
+                rank = {r["player"]: r for r in guesser.conn.last("GAME_OVER")["ranking"]}
+                assert rank[leaver.pid]["status"] == "FORFEIT"
+                assert rank[leaver.pid]["out_turn"] == 2, "應該在第 2 回合才離場"
+            finally:
+                if not task.done():
+                    task.cancel()
+                    await asyncio.gather(task, return_exceptions=True)
+    asyncio.run(main())
+
+
+def test_game_stops_exactly_at_max_turns():
+    """§12.3-10：`turn_id` 等於 `max_turns` 時收手，不多跑一回合。
+
+    兩人都不喊數（`max_skips` 開大，免得先因連續跳過而棄權），回合會一路
+    跳到上限。要確認的是「等於」而不是「大於」——差一回合，`GAME_OVER.turns`
+    就跟別組對不上。
+    """
+    async def main():
+        with tempfile.TemporaryDirectory() as log_dir:
+            srv = Server(make_args(log_dir, players=2, max_turns=3,
+                                   max_skips=99, guess_timeout=0.03))
+            task = asyncio.create_task(srv.run_game())
+            a, b = Client("甲"), Client("乙")
+            await join(srv, a)
+            await join(srv, b)
+            assert await until(lambda: a.conn.has("GAME_START"))
+            for c in (a, b):
+                srv.dispatch(srv.players[c.pid].conn,
+                             {"type": "COMMIT", "commit": c.commit})
+            await asyncio.wait_for(task, 10)
+
+            over = a.conn.last("GAME_OVER")
+            assert [m["turn_id"] for m in a.conn.of("TURN")] == [1, 2, 3]
+            assert over["reason"] == "MAX_TURNS"
+            assert over["turns"] == 3
+    asyncio.run(main())
+
+
 # ---------------------------------------------------------------------------
 # §11.3：名單欄位的排序，以及斷線的當回合判定
 # ---------------------------------------------------------------------------
