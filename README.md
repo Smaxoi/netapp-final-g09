@@ -200,19 +200,41 @@ python bc.py ai --host 127.0.0.1 --port 5040 --name G07-AI --team G07 --quiet
 
 ```
 .
-├── bc.py                 # 唯一進入點（server / client / ai 三個子命令）
-├── requirements.txt      # 第三方套件與版本
-├── README.md             # 本說明文件
-├── logs/                 # 伺服器日誌（每局一檔，JSON Lines）
+├── bc.py                     # 唯一進入點（server / client / ai 三個子命令）
+├── requirements.txt          # 執行時相依套件（目前為空，只用標準函式庫）
+├── requirements-dev.txt      # 開發與排版工具
+├── README.md                 # 本說明文件
+├── bcproto/                  # 實作本體（約 3600 行）
+│   ├── wire.py               # JSON Lines 框架、4096 位元組上限   │ 唐偉捷
+│   ├── validators.py         # 欄位型別與值的基本驗證             │ 唐偉捷
+│   ├── messages.py           # 23 種訊息的結構、建構與檢查        │ 唐偉捷
+│   ├── errors.py             # 15 種錯誤碼與 fatal 判定           │ 唐偉捷
+│   ├── rules.py              # 共用運算：候選集合、承諾—揭示、名次 │ 彭明山
+│   ├── server/
+│   │   ├── __init__.py       # Server／Player 的狀態契約（共用）
+│   │   ├── checks.py         # §13 的檢查順序                    │ 唐偉捷
+│   │   ├── net.py            # NetMixin：連線管理與各 on_* 處理器 │ 唐偉捷
+│   │   └── game.py           # GameMixin：五階段流程、廣播、日誌  │ 彭明山
+│   ├── client/
+│   │   ├── ui.py             # 並行輸入與畫面                    │ 古晏慈
+│   │   ├── session.py        # 人類玩家的對局流程                │ 古晏慈
+│   │   └── logging.py        # 客戶端 JSON Lines 日誌            │ 古晏慈
+│   └── ai/
+│       ├── agent.py          # AI 代理人的連線與訊息處理         │ 古晏慈
+│       └── stratagy.py       # 喊數策略                          │ 古晏慈
+├── logs/                     # 伺服器日誌（每局一檔，JSON Lines）
 ├── docs/
-│   ├── 部署與登記.md      # 啟動、連線與登記步驟
-│   ├── 協定陷阱核對.md    # 規範與回歸案例
-│   └── evidence/         # 測試輸出、日誌與外網連通證據
-├── tools/                # TCP 探測與 Windows 背景啟動工具
-└── tests/                # 自行設計的測試與自我測試工具輸出
+│   ├── 系統架構與協定設計.md  # 設計報告：架構、並行模型、錯誤處理
+│   ├── 部署與登記.md          # 啟動、連線與登記步驟
+│   ├── 協定陷阱核對.md        # 規範與回歸案例
+│   └── evidence/             # 測試輸出、日誌與外網連通證據
+├── tools/                    # 實驗、探測與排版工具
+└── tests/                    # 307 項單元與整合測試
 ```
 
-正式設計報告 PDF 與全組期末投影片仍需另行完成。
+`Server` 由兩個人共用，但切成三個檔案：狀態契約（`server/__init__.py`）、訊息驗證（`net.py`、`checks.py`，唐偉捷）、遊戲流程（`game.py`，彭明山）。分工沿「訊息驗證」與「遊戲流程」的接縫切開，而不是照 `server`／`client`／`ai` 切——後者會變成 40/35/25 的不平均分配。
+
+設計報告目前完成兩章（見 `docs/系統架構與協定設計.pdf`、`報告草稿-彭明山.pdf`、`報告草稿-100局實驗.pdf`），AI 策略與客戶端設計兩章及全組期末投影片仍需另行完成。
 
 ---
 
