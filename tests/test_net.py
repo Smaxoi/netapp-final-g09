@@ -72,7 +72,7 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
 
     async def joined(self, name="one"):
         reader, writer = await self.client()
-        await self.send(writer, hello(name, "G09", "human"))
+        await self.send(writer, hello(name, "G07", "human"))
         welcome = await self.receive(reader)
         lobby = await self.receive(reader)
         self.assertEqual(welcome["type"], "WELCOME")
@@ -107,7 +107,7 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
         reader, writer, player = await self.joined("阿明")
         self.assertEqual(player.pid, "p1")
         self.assertEqual(player.name, "阿明")
-        self.assertEqual(player.team, "G09")
+        self.assertEqual(player.team, "G07")
         self.assertEqual(player.status, "LOBBY")
         self.assertEqual(self.server.next_id, 2)
         self.assertIs(player.conn.player, player)
@@ -125,7 +125,7 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_fragmented_utf8_and_crlf(self):
         reader, writer = await self.client()
-        raw = encode(hello("阿明", "G09", "ai"))[:-1] + b"\r\n"
+        raw = encode(hello("阿明", "G07", "ai"))[:-1] + b"\r\n"
         split = raw.index("阿".encode("utf-8")) + 1
         writer.write(raw[:split])
         await writer.drain()
@@ -149,7 +149,7 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
 
         name = "唐偉捷😀"
         text = "中文聊天🙂"
-        frames = [hello(name, "G09", "human"), {"type": "CHAT", "text": text},
+        frames = [hello(name, "G07", "human"), {"type": "CHAT", "text": text},
                   {"type": "PING", "nonce": "一"}, {"type": "PING", "nonce": "二"}]
         raw = b"".join(encode(msg)[:-1] + b"\r\n" for msg in frames)
         with patch.object(self.server, "_read_chunk", side_effect=read_one):
@@ -171,7 +171,7 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_blank_bad_json_and_hello_in_same_tcp_write(self):
         reader, writer = await self.client()
-        writer.write(b"\n\r\nnot json\n" + encode(hello("one", "G09", "ai")))
+        writer.write(b"\n\r\nnot json\n" + encode(hello("one", "G07", "ai")))
         await writer.drain()
         await self.assert_error(reader, "BAD_JSON")
         self.assertEqual((await self.receive(reader))["type"], "WELCOME")
@@ -179,7 +179,7 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_exact_4096_bytes_is_accepted(self):
         reader, writer = await self.client()
-        msg = hello("one", "G09", "ai")
+        msg = hello("one", "G07", "ai")
         msg["future"] = ""
         msg["future"] = "x" * (MAX_LINE - len(encode(msg)))
         raw = encode(msg)
@@ -204,7 +204,7 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_limit_counts_utf8_bytes(self):
         reader, writer = await self.client()
-        msg = {**hello("one", "G09", "ai"), "future": "中" * 1400}
+        msg = {**hello("one", "G07", "ai"), "future": "中" * 1400}
         text = json.dumps(msg, ensure_ascii=False)
         self.assertLess(len(text), MAX_LINE)
         self.assertGreater(len(text.encode("utf-8")), MAX_LINE)
@@ -214,7 +214,7 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_incomplete_hello_at_eof_is_not_accepted(self):
         reader, writer = await self.client()
-        writer.write(encode(hello("one", "G09", "ai"))[:-1])
+        writer.write(encode(hello("one", "G07", "ai"))[:-1])
         await writer.drain()
         writer.write_eof()
         await self.assert_error(reader, "BAD_JSON")
@@ -261,9 +261,9 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_hello_error_priority_and_no_ids_consumed(self):
         for msg, code in [
-            ({**hello("one", "G09", "ai"), "protocol": 2}, "BAD_FIELD"),
-            ({**hello("one", "G09", "ai"), "protocol": "BC/2.0", "name": ""}, "VERSION_UNSUPPORTED"),
-            ({**hello("one", "G09", "ai"), "name": ""}, "INVALID_VALUE"),
+            ({**hello("one", "G07", "ai"), "protocol": 2}, "BAD_FIELD"),
+            ({**hello("one", "G07", "ai"), "protocol": "BC/2.0", "name": ""}, "VERSION_UNSUPPORTED"),
+            ({**hello("one", "G07", "ai"), "name": ""}, "INVALID_VALUE"),
         ]:
             reader, writer = await self.client()
             await self.send(writer, msg)
@@ -277,7 +277,7 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
         await self.joined("two")
         await self.receive(r1)
         reader, writer = await self.client()
-        await self.send(writer, hello("one", "G09", "human"))
+        await self.send(writer, hello("one", "G07", "human"))
         await self.assert_error(reader, "ROOM_FULL", True)
         self.assertEqual(self.server.next_id, 3)
 
@@ -286,13 +286,13 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
         self.server.a.players = 1
         self.server.phase = "COMMIT"
         reader, writer = await self.client()
-        await self.send(writer, hello("one", "G09", "human"))
+        await self.send(writer, hello("one", "G07", "human"))
         await self.assert_error(reader, "GAME_IN_PROGRESS", True)
 
     async def test_duplicate_name_fatal_and_repeated_hello_nonfatal(self):
         r1, w1, player = await self.joined("one")
         r2, w2 = await self.client()
-        await self.send(w2, hello("one", "G09", "human"))
+        await self.send(w2, hello("one", "G07", "human"))
         await self.assert_error(r2, "NAME_TAKEN", True)
         await self.send(w1, {"type": "HELLO"})
         await self.assert_error(r1, "UNEXPECTED")
@@ -534,7 +534,7 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
         peer = next(iter(self.server.conns))
         with patch.object(self.server, "dispatch", side_effect=RuntimeError("one broken handler")):
             reader, writer = await self.client()
-            await self.send(writer, hello("two", "G09", "ai"))
+            await self.send(writer, hello("two", "G07", "ai"))
             await self.eof(reader)
         self.assertFalse(player.conn.closed)
         self.assertIn(peer, self.server.conns)
@@ -675,7 +675,7 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_error_budget_carries_from_before_hello_to_after_hello(self):
         reader, writer = await self.client()
-        writer.write(b"bad json\n" * 20 + encode(hello("one", "G09", "ai")))
+        writer.write(b"bad json\n" * 20 + encode(hello("one", "G07", "ai")))
         await writer.drain()
         for _ in range(20):
             await self.assert_error(reader, "BAD_JSON")
@@ -689,7 +689,7 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_bad_json_twenty_one_times_before_hello_closes_before_later_hello(self):
         reader, writer = await self.client()
-        writer.write(b"bad json\n" * 21 + encode(hello("ignored", "G09", "ai")))
+        writer.write(b"bad json\n" * 21 + encode(hello("ignored", "G07", "ai")))
         await writer.drain()
         for _ in range(21):
             await self.assert_error(reader, "BAD_JSON")
@@ -699,7 +699,7 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_fatal_twenty_first_error_is_followed_by_too_many_errors(self):
         reader, writer = await self.client()
-        invalid_hello = {**hello("one", "G09", "ai"), "protocol": "BC/2.0"}
+        invalid_hello = {**hello("one", "G07", "ai"), "protocol": "BC/2.0"}
         writer.write(b"bad json\n" * 20 + encode(invalid_hello))
         await writer.drain()
         for _ in range(20):
@@ -762,7 +762,7 @@ class NetTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_python_expression_is_bad_json_and_connection_can_recover(self):
         reader, writer = await self.client()
-        writer.write(b"{'type': 'PING'}\n" + encode(hello("one", "G09", "ai")))
+        writer.write(b"{'type': 'PING'}\n" + encode(hello("one", "G07", "ai")))
         await writer.drain()
         await self.assert_error(reader, "BAD_JSON")
         welcome = await self.receive(reader)

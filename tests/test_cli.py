@@ -44,11 +44,11 @@ class ParserTests(unittest.TestCase):
 
     def test_participant_defaults_and_ai_quiet(self):
         for command in ["client", "ai"]:
-            args = bc.parse_args([command, "--host", "localhost", "--name", "G09-阿明"])
-            self.assertEqual((args.host, args.port, args.name, args.team), ("localhost", 5040, "G09-阿明", "G00"))
-        args = bc.parse_args(["ai", "--host", "localhost", "--name", "bot", "--team", "G09", "--quiet"])
+            args = bc.parse_args([command, "--host", "localhost", "--name", "G07-阿明"])
+            self.assertEqual((args.host, args.port, args.name, args.team), ("localhost", 5040, "G07-阿明", "G00"))
+        args = bc.parse_args(["ai", "--host", "localhost", "--name", "bot", "--team", "G07", "--quiet"])
         self.assertTrue(args.quiet)
-        self.assertEqual(args.team, "G09")
+        self.assertEqual(args.team, "G07")
         self.parse_error(["client", "--host", "localhost", "--name", "human", "--quiet"])
 
     def test_subcommand_host_and_name_are_required(self):
@@ -116,12 +116,20 @@ class DispatchTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_ai_dispatch_passes_all_player_options(self):
         args = bc.parse_args(["ai", "--host", "localhost", "--port", "5601", "--name", "bot",
+<<<<<<< HEAD
                               "--team", "G09", "--quiet", "--client-log-dir", "ai-logs"])
         run = AsyncMock()
         with patch("bcproto.ai.agent.AIAgent", return_value=SimpleNamespace(run=run)) as factory:
             await bc.run(args)
         factory.assert_called_once_with(host="localhost", port=5601, name="bot", team="G09", quiet=True,
                                         client_log_dir="ai-logs")
+=======
+                              "--team", "G07", "--quiet"])
+        run = AsyncMock()
+        with patch("bcproto.ai.agent.AIAgent", return_value=SimpleNamespace(run=run)) as factory:
+            await bc.run(args)
+        factory.assert_called_once_with(host="localhost", port=5601, name="bot", team="G07", quiet=True)
+>>>>>>> 9af6dd46222c849369ebd4d70e25d9320ec9ba5f
         run.assert_awaited_once_with()
 
     async def test_missing_teammate_interfaces_report_explicit_dependency(self):

@@ -182,7 +182,7 @@ async def main():
   print(f"[測試] 對手秘密：{bot_secret}；監聽 {host}:{port}")
 
   async with server:
-    agent = AIAgent(host, port, name="G09-AI", team="G09")
+    agent = AIAgent(host, port, name="G07-AI", team="G07")
     await agent.run()
 
 

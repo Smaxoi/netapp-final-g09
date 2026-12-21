@@ -1,0 +1,1702 @@
+[
+ {
+  "game": 1,
+  "port": 5901,
+  "log": "20261221-223436-d4750159a7f5.jsonl",
+  "game_id": "d4750159a7f5",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 2,
+  "port": 5902,
+  "log": "20261221-223438-8fc4b2db3c03.jsonl",
+  "game_id": "8fc4b2db3c03",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 3,
+  "port": 5903,
+  "log": "20261221-223440-7186f3679cc6.jsonl",
+  "game_id": "7186f3679cc6",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 4,
+  "port": 5904,
+  "log": "20261221-223442-c74c84ef4a0d.jsonl",
+  "game_id": "c74c84ef4a0d",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 5,
+  "port": 5905,
+  "log": "20261221-223444-acd09c2773e4.jsonl",
+  "game_id": "acd09c2773e4",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 6,
+  "port": 5906,
+  "log": "20261221-223446-31390d5aef4c.jsonl",
+  "game_id": "31390d5aef4c",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 7,
+  "port": 5907,
+  "log": "20261221-223448-db6bd2b18232.jsonl",
+  "game_id": "db6bd2b18232",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 8,
+  "port": 5908,
+  "log": "20261221-223450-df33509027c1.jsonl",
+  "game_id": "df33509027c1",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 9,
+  "port": 5909,
+  "log": "20261221-223451-1cdc16534f1b.jsonl",
+  "game_id": "1cdc16534f1b",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 10,
+  "port": 5910,
+  "log": "20261221-223453-677f7dd26921.jsonl",
+  "game_id": "677f7dd26921",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 11,
+  "port": 5911,
+  "log": "20261221-223455-1301eff39169.jsonl",
+  "game_id": "1301eff39169",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 12,
+  "port": 5912,
+  "log": "20261221-223456-1b68172df01a.jsonl",
+  "game_id": "1b68172df01a",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 13,
+  "port": 5913,
+  "log": "20261221-223458-fb32053ee546.jsonl",
+  "game_id": "fb32053ee546",
+  "reason": "LAST_PLAYER",
+  "turns": 7,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 14,
+  "port": 5914,
+  "log": "20261221-223459-e8162cc490d9.jsonl",
+  "game_id": "e8162cc490d9",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 15,
+  "port": 5915,
+  "log": "20261221-223501-91e17b994833.jsonl",
+  "game_id": "91e17b994833",
+  "reason": "LAST_PLAYER",
+  "turns": 12,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 16,
+  "port": 5916,
+  "log": "20261221-223502-16423c603713.jsonl",
+  "game_id": "16423c603713",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 17,
+  "port": 5917,
+  "log": "20261221-223504-7e5696a60072.jsonl",
+  "game_id": "7e5696a60072",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 18,
+  "port": 5918,
+  "log": "20261221-223506-1b419ae56247.jsonl",
+  "game_id": "1b419ae56247",
+  "reason": "LAST_PLAYER",
+  "turns": 8,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 19,
+  "port": 5919,
+  "log": "20261221-223508-8d14d1b3be4c.jsonl",
+  "game_id": "8d14d1b3be4c",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 20,
+  "port": 5920,
+  "log": "20261221-223510-2f859e919825.jsonl",
+  "game_id": "2f859e919825",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 21,
+  "port": 5921,
+  "log": "20261221-223512-776904b06e7c.jsonl",
+  "game_id": "776904b06e7c",
+  "reason": "LAST_PLAYER",
+  "turns": 7,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 22,
+  "port": 5922,
+  "log": "20261221-223513-39580f46f4f9.jsonl",
+  "game_id": "39580f46f4f9",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 23,
+  "port": 5923,
+  "log": "20261221-223516-e7435f2943e9.jsonl",
+  "game_id": "e7435f2943e9",
+  "reason": "LAST_PLAYER",
+  "turns": 7,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 24,
+  "port": 5924,
+  "log": "20261221-223517-6a9d7613be90.jsonl",
+  "game_id": "6a9d7613be90",
+  "reason": "LAST_PLAYER",
+  "turns": 6,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 25,
+  "port": 5925,
+  "log": "20261221-223518-3d8cedb56689.jsonl",
+  "game_id": "3d8cedb56689",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 26,
+  "port": 5926,
+  "log": "20261221-223520-d9558aef1694.jsonl",
+  "game_id": "d9558aef1694",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 27,
+  "port": 5927,
+  "log": "20261221-223522-12c42278e3f5.jsonl",
+  "game_id": "12c42278e3f5",
+  "reason": "LAST_PLAYER",
+  "turns": 12,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 28,
+  "port": 5928,
+  "log": "20261221-223524-137b7a619baa.jsonl",
+  "game_id": "137b7a619baa",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 29,
+  "port": 5929,
+  "log": "20261221-223526-6c8411789f58.jsonl",
+  "game_id": "6c8411789f58",
+  "reason": "LAST_PLAYER",
+  "turns": 8,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 30,
+  "port": 5930,
+  "log": "20261221-223528-0ff6718a1019.jsonl",
+  "game_id": "0ff6718a1019",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 31,
+  "port": 5931,
+  "log": "20261221-223530-ba76b48a759e.jsonl",
+  "game_id": "ba76b48a759e",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 32,
+  "port": 5932,
+  "log": "20261221-223531-f1e090583532.jsonl",
+  "game_id": "f1e090583532",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 33,
+  "port": 5933,
+  "log": "20261221-223533-f0fc334ac6cc.jsonl",
+  "game_id": "f0fc334ac6cc",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 34,
+  "port": 5934,
+  "log": "20261221-223535-2f34afeef381.jsonl",
+  "game_id": "2f34afeef381",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 35,
+  "port": 5935,
+  "log": "20261221-223537-edd778ba3080.jsonl",
+  "game_id": "edd778ba3080",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 36,
+  "port": 5936,
+  "log": "20261221-223538-1b3e23f4f090.jsonl",
+  "game_id": "1b3e23f4f090",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 37,
+  "port": 5937,
+  "log": "20261221-223540-9fe21dcd6b31.jsonl",
+  "game_id": "9fe21dcd6b31",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 38,
+  "port": 5938,
+  "log": "20261221-223542-793478c79f4d.jsonl",
+  "game_id": "793478c79f4d",
+  "reason": "LAST_PLAYER",
+  "turns": 6,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 39,
+  "port": 5939,
+  "log": "20261221-223543-f753c3b68263.jsonl",
+  "game_id": "f753c3b68263",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 40,
+  "port": 5940,
+  "log": "20261221-223545-f4f956c004ab.jsonl",
+  "game_id": "f4f956c004ab",
+  "reason": "LAST_PLAYER",
+  "turns": 8,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 41,
+  "port": 5941,
+  "log": "20261221-223547-0666fda89f27.jsonl",
+  "game_id": "0666fda89f27",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 42,
+  "port": 5942,
+  "log": "20261221-223548-fb9ea72acd0a.jsonl",
+  "game_id": "fb9ea72acd0a",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 43,
+  "port": 5943,
+  "log": "20261221-223550-de284ec1ed6c.jsonl",
+  "game_id": "de284ec1ed6c",
+  "reason": "LAST_PLAYER",
+  "turns": 7,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 44,
+  "port": 5944,
+  "log": "20261221-223552-ab5b2f1e5eb5.jsonl",
+  "game_id": "ab5b2f1e5eb5",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 45,
+  "port": 5945,
+  "log": "20261221-223553-97b88d3a3c1e.jsonl",
+  "game_id": "97b88d3a3c1e",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 46,
+  "port": 5946,
+  "log": "20261221-223555-72e2ae889874.jsonl",
+  "game_id": "72e2ae889874",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 47,
+  "port": 5947,
+  "log": "20261221-223557-bedd2162cc97.jsonl",
+  "game_id": "bedd2162cc97",
+  "reason": "LAST_PLAYER",
+  "turns": 8,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 48,
+  "port": 5948,
+  "log": "20261221-223559-eed07bcf6246.jsonl",
+  "game_id": "eed07bcf6246",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 49,
+  "port": 5949,
+  "log": "20261221-223600-c7dc1f93aa90.jsonl",
+  "game_id": "c7dc1f93aa90",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 50,
+  "port": 5950,
+  "log": "20261221-223602-bf76ea8048a9.jsonl",
+  "game_id": "bf76ea8048a9",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 51,
+  "port": 5951,
+  "log": "20261221-223603-85fd9ee2bfd9.jsonl",
+  "game_id": "85fd9ee2bfd9",
+  "reason": "LAST_PLAYER",
+  "turns": 7,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 52,
+  "port": 5952,
+  "log": "20261221-223606-bc7c84ecbd23.jsonl",
+  "game_id": "bc7c84ecbd23",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 53,
+  "port": 5953,
+  "log": "20261221-223607-14add30e737a.jsonl",
+  "game_id": "14add30e737a",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 54,
+  "port": 5954,
+  "log": "20261221-223609-ca257f04119c.jsonl",
+  "game_id": "ca257f04119c",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 55,
+  "port": 5955,
+  "log": "20261221-223611-5e9ecdb81d1f.jsonl",
+  "game_id": "5e9ecdb81d1f",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 56,
+  "port": 5956,
+  "log": "20261221-223613-263ff1a3803f.jsonl",
+  "game_id": "263ff1a3803f",
+  "reason": "LAST_PLAYER",
+  "turns": 7,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 57,
+  "port": 5957,
+  "log": "20261221-223615-66f0f0fb4806.jsonl",
+  "game_id": "66f0f0fb4806",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 58,
+  "port": 5958,
+  "log": "20261221-223617-f2738ab88051.jsonl",
+  "game_id": "f2738ab88051",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 59,
+  "port": 5959,
+  "log": "20261221-223619-952fbcbd4728.jsonl",
+  "game_id": "952fbcbd4728",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 60,
+  "port": 5960,
+  "log": "20261221-223621-b60737532094.jsonl",
+  "game_id": "b60737532094",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 61,
+  "port": 5961,
+  "log": "20261221-223622-f6cbfe3d1faf.jsonl",
+  "game_id": "f6cbfe3d1faf",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 62,
+  "port": 5962,
+  "log": "20261221-223624-8bf75ec29987.jsonl",
+  "game_id": "8bf75ec29987",
+  "reason": "LAST_PLAYER",
+  "turns": 8,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 63,
+  "port": 5963,
+  "log": "20261221-223626-77f6e3a879fa.jsonl",
+  "game_id": "77f6e3a879fa",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 64,
+  "port": 5964,
+  "log": "20261221-223628-f654a24cf476.jsonl",
+  "game_id": "f654a24cf476",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 65,
+  "port": 5965,
+  "log": "20261221-223630-93d0d42a76f7.jsonl",
+  "game_id": "93d0d42a76f7",
+  "reason": "LAST_PLAYER",
+  "turns": 8,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 66,
+  "port": 5966,
+  "log": "20261221-223631-dcd1ca9a05ca.jsonl",
+  "game_id": "dcd1ca9a05ca",
+  "reason": "LAST_PLAYER",
+  "turns": 12,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 67,
+  "port": 5967,
+  "log": "20261221-223633-ae7f8dbfc0a3.jsonl",
+  "game_id": "ae7f8dbfc0a3",
+  "reason": "LAST_PLAYER",
+  "turns": 12,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 68,
+  "port": 5968,
+  "log": "20261221-223635-52dcbbca6e3e.jsonl",
+  "game_id": "52dcbbca6e3e",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 69,
+  "port": 5969,
+  "log": "20261221-223637-f2c11b8672ac.jsonl",
+  "game_id": "f2c11b8672ac",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 70,
+  "port": 5970,
+  "log": "20261221-223639-8f2021eb4784.jsonl",
+  "game_id": "8f2021eb4784",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 71,
+  "port": 5971,
+  "log": "20261221-223641-920e9ebc9f5f.jsonl",
+  "game_id": "920e9ebc9f5f",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 72,
+  "port": 5972,
+  "log": "20261221-223642-94050a11d740.jsonl",
+  "game_id": "94050a11d740",
+  "reason": "LAST_PLAYER",
+  "turns": 7,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 73,
+  "port": 5973,
+  "log": "20261221-223644-8f6635bf0e5d.jsonl",
+  "game_id": "8f6635bf0e5d",
+  "reason": "LAST_PLAYER",
+  "turns": 7,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 74,
+  "port": 5974,
+  "log": "20261221-223645-daad7671a546.jsonl",
+  "game_id": "daad7671a546",
+  "reason": "LAST_PLAYER",
+  "turns": 5,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 75,
+  "port": 5975,
+  "log": "20261221-223647-ec71c67d8c79.jsonl",
+  "game_id": "ec71c67d8c79",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 76,
+  "port": 5976,
+  "log": "20261221-223648-aa100dd7e49f.jsonl",
+  "game_id": "aa100dd7e49f",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 77,
+  "port": 5977,
+  "log": "20261221-223650-9cdfdea2d2ae.jsonl",
+  "game_id": "9cdfdea2d2ae",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 78,
+  "port": 5978,
+  "log": "20261221-223652-5d8743993c4c.jsonl",
+  "game_id": "5d8743993c4c",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 79,
+  "port": 5979,
+  "log": "20261221-223654-c77506691dbe.jsonl",
+  "game_id": "c77506691dbe",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 80,
+  "port": 5980,
+  "log": "20261221-223655-4ed766e93052.jsonl",
+  "game_id": "4ed766e93052",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 81,
+  "port": 5901,
+  "log": "20261221-223657-d0d0c6e628f9.jsonl",
+  "game_id": "d0d0c6e628f9",
+  "reason": "LAST_PLAYER",
+  "turns": 7,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 82,
+  "port": 5902,
+  "log": "20261221-223659-d096ee9c2a8c.jsonl",
+  "game_id": "d096ee9c2a8c",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 83,
+  "port": 5903,
+  "log": "20261221-223701-520cf8ea01ab.jsonl",
+  "game_id": "520cf8ea01ab",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 84,
+  "port": 5904,
+  "log": "20261221-223702-c790f2792ec8.jsonl",
+  "game_id": "c790f2792ec8",
+  "reason": "LAST_PLAYER",
+  "turns": 7,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 85,
+  "port": 5905,
+  "log": "20261221-223704-8990e07e9586.jsonl",
+  "game_id": "8990e07e9586",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 86,
+  "port": 5906,
+  "log": "20261221-223706-26fc9a8b8eef.jsonl",
+  "game_id": "26fc9a8b8eef",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 87,
+  "port": 5907,
+  "log": "20261221-223708-84386b347e57.jsonl",
+  "game_id": "84386b347e57",
+  "reason": "LAST_PLAYER",
+  "turns": 12,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 88,
+  "port": 5908,
+  "log": "20261221-223710-0d70b7fb516e.jsonl",
+  "game_id": "0d70b7fb516e",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 89,
+  "port": 5909,
+  "log": "20261221-223712-643ba2e91286.jsonl",
+  "game_id": "643ba2e91286",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 90,
+  "port": 5910,
+  "log": "20261221-223713-d3d13d4bba38.jsonl",
+  "game_id": "d3d13d4bba38",
+  "reason": "LAST_PLAYER",
+  "turns": 8,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 91,
+  "port": 5911,
+  "log": "20261221-223715-e78cd5616c50.jsonl",
+  "game_id": "e78cd5616c50",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 92,
+  "port": 5912,
+  "log": "20261221-223717-9d6d6a244a0a.jsonl",
+  "game_id": "9d6d6a244a0a",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 93,
+  "port": 5913,
+  "log": "20261221-223718-d9bcf8a7e3bc.jsonl",
+  "game_id": "d9bcf8a7e3bc",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 94,
+  "port": 5914,
+  "log": "20261221-223721-96421a0e2a2a.jsonl",
+  "game_id": "96421a0e2a2a",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 95,
+  "port": 5915,
+  "log": "20261221-223723-bae3106965b1.jsonl",
+  "game_id": "bae3106965b1",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 96,
+  "port": 5916,
+  "log": "20261221-223724-611da0e85398.jsonl",
+  "game_id": "611da0e85398",
+  "reason": "LAST_PLAYER",
+  "turns": 8,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 97,
+  "port": 5917,
+  "log": "20261221-223726-7722643df53f.jsonl",
+  "game_id": "7722643df53f",
+  "reason": "LAST_PLAYER",
+  "turns": 11,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 98,
+  "port": 5918,
+  "log": "20261221-223728-410e5a5737be.jsonl",
+  "game_id": "410e5a5737be",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p2",
+   "p1"
+  ],
+  "ours": "p2",
+  "first_mover": true,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ },
+ {
+  "game": 99,
+  "port": 5919,
+  "log": "20261221-223730-94b1e83f6c74.jsonl",
+  "game_id": "94b1e83f6c74",
+  "reason": "LAST_PLAYER",
+  "turns": 9,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 2,
+  "score": 0.0,
+  "status": "GUESSED"
+ },
+ {
+  "game": 100,
+  "port": 5920,
+  "log": "20261221-223731-a507d6c0c120.jsonl",
+  "game_id": "a507d6c0c120",
+  "reason": "LAST_PLAYER",
+  "turns": 10,
+  "order": [
+   "p1",
+   "p2"
+  ],
+  "ours": "p2",
+  "first_mover": false,
+  "rank": 1,
+  "score": 1.0,
+  "status": "SURVIVOR"
+ }
+]

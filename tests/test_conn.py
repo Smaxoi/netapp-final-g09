@@ -244,7 +244,7 @@ class ConnTests(unittest.IsolatedAsyncioTestCase):
         slow = self.connection(max_pending=1, srv=server, on_close=server._on_disconnect)
         fast = self.connection(srv=server, on_close=server._on_disconnect)
         for pid, conn in [("p1", slow), ("p2", fast)]:
-            player = Player(pid, pid, "G09", "human", conn)
+            player = Player(pid, pid, "G07", "human", conn)
             conn.player = player
             server.players[pid] = player
         slow.send({"type": "PING"})  # 尚未啟動 writer，先填滿慢速連線佇列。
@@ -369,7 +369,7 @@ class ConnTests(unittest.IsolatedAsyncioTestCase):
             client_reader, client_writer = await asyncio.open_connection("127.0.0.1", port)
             server_reader, server_writer = await asyncio.wait_for(accepted, 1)
             conn = self.connection(server_writer)
-            hello = {"type": "HELLO", "protocol": "BC/2.0", "name": "", "team": "G09", "kind": "ai"}
+            hello = {"type": "HELLO", "protocol": "BC/2.0", "name": "", "team": "G07", "kind": "ai"}
             client_writer.write(b"not json\n" + encode(hello))
             await client_writer.drain()
 

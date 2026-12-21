@@ -47,7 +47,7 @@ MIN_PLAYERS = 2
 
 #: `--bots` 啟動的 AI 報的組別。規範只規定名稱為 BOT-1…BOT-K（§5.3-4），
 #: 但 12/22 跳組對玩時要認得出來是誰的子行程，所以不用 `--team` 的預設 G00。
-BOT_TEAM = "G09"
+BOT_TEAM = "G07"
 
 #: 回收子行程的等待上限（秒）。terminate 等這麼久沒死就 kill。
 BOT_STOP_TIMEOUT = 5.0
