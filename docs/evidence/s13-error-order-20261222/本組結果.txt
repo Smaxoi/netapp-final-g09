@@ -1,0 +1,19 @@
+  OK  HELLO 版本錯+值錯                           回 VERSION_UNSUPPORTED      應為 VERSION_UNSUPPORTED
+  OK  握手前送 PING                              回 ('UNEXPECTED', True)     應為 ('UNEXPECTED', True)
+  OK  COMMIT 值不合法                            回 INVALID_VALUE            應為 INVALID_VALUE
+  OK  COMMIT 階段送 GUESS+turn_id錯              回 UNEXPECTED               應為 UNEXPECTED
+  OK  GUESS turn_id錯+非喊數者                    回 STALE_TURN               應為 STALE_TURN
+  OK  GUESS 非喊數者+值不合法                        回 NOT_YOUR_TURN            應為 NOT_YOUR_TURN
+  OK  GUESS 數字重複                             回 INVALID_VALUE            應為 INVALID_VALUE
+  OK  GUESS 已喊過+值不合法                         回 UNEXPECTED               應為 UNEXPECTED
+  OK  FEEDBACK 非回報者+3A1B                     回 UNEXPECTED               應為 UNEXPECTED
+  OK  FEEDBACK 3A1B                          回 INVALID_VALUE            應為 INVALID_VALUE
+  OK  FEEDBACK 重送+3A1B                       回 DUPLICATE                應為 DUPLICATE
+  OK  REVEAL 不需揭示+值不合法                       回 UNEXPECTED               應為 UNEXPECTED
+  OK  握手後未知類型                                回 ('UNKNOWN_TYPE', False)  應為 ('UNKNOWN_TYPE', False)
+  OK  第 1–20 次只回本次錯誤                         回 {'UNKNOWN_TYPE'}         應為 {'UNKNOWN_TYPE'}
+  OK  第 21 次先回本次錯誤                           回 UNKNOWN_TYPE             應為 UNKNOWN_TYPE
+  OK  隨即補送 TOO_MANY_ERRORS                   回 ('TOO_MANY_ERRORS', True) 應為 ('TOO_MANY_ERRORS', True)
+  OK  送完即斷線                                  回 b''                      應為 b''
+
+通過 17 項，失敗 0 項（共 17 項）。
