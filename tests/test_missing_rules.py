@@ -57,7 +57,7 @@ class MissingRulesTests(unittest.IsolatedAsyncioTestCase):
                 host="127.0.0.1",
                 port=port,
                 name="Self",
-                team="G09",
+                team="G07",
                 client_log_dir=tmpdir,
             )
             async with server:

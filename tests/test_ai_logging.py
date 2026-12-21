@@ -53,7 +53,7 @@ class AILoggingTests(unittest.IsolatedAsyncioTestCase):
             return reader, writer
 
         with tempfile.TemporaryDirectory() as directory:
-            agent = AIAgent("localhost", 5040, name="AI 測試", team="G09", quiet=True,
+            agent = AIAgent("localhost", 5040, name="AI 測試", team="G07", quiet=True,
                             client_log_dir=directory)
             with patch("bcproto.ai.agent.asyncio.open_connection", connect):
                 await agent.run()

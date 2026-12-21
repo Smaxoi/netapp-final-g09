@@ -46,7 +46,8 @@ except ImportError:
 
 class AIAgent:
 
-    def __init__(self, host: str, port: int, name: str = "G07-AI", team: str = "G07", quiet: bool = False):
+    def __init__(self, host: str, port: int, name: str = "G07-AI", team: str = "G07",
+                 quiet: bool = False, client_log_dir: str = "client-logs"):
         self.host = host
         self.port = port
         self.name = name
