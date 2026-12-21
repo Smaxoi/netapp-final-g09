@@ -89,6 +89,11 @@ commit = hashlib.sha256(f"{secret}:{salt}".encode("ascii")).hexdigest()
 - 伺服器以 `--bots K` 指定 AI 玩家時，自動以**子行程**啟動 K 個本組程式的 `ai` 身分，名稱依序為 `BOT-1` 至 `BOT-K`。
 - AI 子行程與遠端玩家走**完全相同**的協定，差別只在於連線來自本機。
 
+系統架構圖、並行模型與訊息／錯誤處理的設計報告章節已整理為
+[Markdown](docs/系統架構與協定設計.md) 與 [PDF](docs/系統架構與協定設計.pdf)，
+內含兩張可匯入全組報告的 SVG，以及對應程式位置與 §13 檢查順序。
+安裝 `requirements-dev.txt` 後，可用 `python -X utf8 tools/build_protocol_report.py` 重建圖表與 PDF。
+
 ### 對局狀態機
 
 ```
@@ -336,7 +341,7 @@ Windows 背景啟動可使用 `tools/start_server.ps1 -Port 8000`；4 人到齊�
 
 | 工具 | 用途 | 範圍 |
 |---|---|---|
-| OpenAI Codex | 協助理解規範、協定層與入口實作、測試、部署工具及技術文件整理 | A1～A13、S8 及其測試；`tools/check_endpoint.py`、`tools/start_server.ps1`、README、進度表與 `docs/` 技術文件 |
+| OpenAI Codex | 協助理解規範、協定層與入口實作、測試、部署工具及技術文件整理 | A1～A13、S8 及其測試；`tools/check_endpoint.py`、`tools/start_server.ps1`、README、進度表、`docs/` 技術文件，以及系統／協定報告章節、圖表與 `tools/build_protocol_report.py` |
 
 上列記錄協定層與部署工具的使用範圍；其他模組的使用情形由負責組員補充，完整聲明另併入設計報告。
 

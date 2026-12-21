@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="720" height="570" preserveAspectRatio="xMinYMin meet" viewBox="0 0 720 570" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="720" height="570"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-570)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="10" y="500" width="166" height="48" rx="8" ry="8" style="stroke: rgb(65%,70%,78%); stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,94%,98%); fill-rule: evenodd;"/>
+			<text x="67.0" y="529.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-weight: bold; font-size: 13px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,1058) scale(1,-1)">人類玩家</text>
+			<text x="63.783935546875" y="510.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,1020) scale(1,-1)">bc.py client</text>
+			<path d="M 93,500 L 93,480 Z" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1;"/>
+			<rect x="188" y="500" width="166" height="48" rx="8" ry="8" style="stroke: rgb(65%,70%,78%); stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,94%,98%); fill-rule: evenodd;"/>
+			<text x="249.7099609375" y="529.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-weight: bold; font-size: 13px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,1058) scale(1,-1)">本組 AI</text>
+			<text x="251.376708984375" y="510.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,1020) scale(1,-1)">bc.py ai</text>
+			<path d="M 271,500 L 271,480 Z" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1;"/>
+			<rect x="366" y="500" width="166" height="48" rx="8" ry="8" style="stroke: rgb(65%,70%,78%); stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,94%,98%); fill-rule: evenodd;"/>
+			<text x="421.2099609375" y="529.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-weight: bold; font-size: 13px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,1058) scale(1,-1)">AI 子行程</text>
+			<text x="411.012939453125" y="510.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,1020) scale(1,-1)">server --bots K</text>
+			<path d="M 449,500 L 449,480 Z" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1;"/>
+			<rect x="544" y="500" width="166" height="48" rx="8" ry="8" style="stroke: rgb(65%,70%,78%); stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,94%,98%); fill-rule: evenodd;"/>
+			<text x="601.0" y="529.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-weight: bold; font-size: 13px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,1058) scale(1,-1)">他組玩家</text>
+			<text x="597.63623046875" y="510.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,1020) scale(1,-1)">BC/1.0 程式</text>
+			<path d="M 627,500 L 627,480 Z" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1;"/>
+			<path d="M 93,480 L 627,480 Z" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1;"/>
+			<path d="M 360,480 L 360,443 Z" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1.3;"/>
+			<polygon points="360 443, 362.6098 448.4027, 357.3902 448.4027" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1; fill: rgb(39%,47%,57%); fill-rule: evenodd;"/>
+			<text x="374" y="457" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,914) scale(1,-1)">TCP 雙向通訊／UTF-8 JSON Lines</text>
+			<rect x="10" y="122" width="700" height="320" rx="12" ry="12" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1.2; fill: rgb(95%,96%,98%); fill-rule: evenodd;"/>
+			<text x="28" y="418" style="font-family: 'Microsoft JhengHei', sans-serif; font-weight: bold; font-size: 13px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,836) scale(1,-1)">伺服器行程：bc.py server</text>
+			<rect x="28" y="333" width="180" height="56" rx="8" ry="8" style="stroke: rgb(65%,70%,78%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="75.3310546875" y="366.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-weight: bold; font-size: 13px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,732) scale(1,-1)">A9 接收與切行</text>
+			<text x="81.390625" y="347.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,694) scale(1,-1)">handle_conn()</text>
+			<rect x="248" y="333" width="180" height="56" rx="8" ry="8" style="stroke: rgb(65%,70%,78%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="296.026123046875" y="366.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-weight: bold; font-size: 13px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,732) scale(1,-1)">A2 JSON 解碼</text>
+			<text x="285.4384765625" y="347.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,694) scale(1,-1)">decode_line() → dict</text>
+			<rect x="468" y="333" width="222" height="56" rx="8" ry="8" style="stroke: rgb(65%,70%,78%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="533.5" y="366.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-weight: bold; font-size: 13px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,732) scale(1,-1)">欄位與狀態檢查</text>
+			<text x="521.830078125" y="347.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,694) scale(1,-1)">A3／訊息 schema／A7</text>
+			<path d="M 208,361 L 248,361 Z" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1.3;"/>
+			<polygon points="248 361, 242.5973 363.6098, 242.5973 358.3902" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1; fill: rgb(39%,47%,57%); fill-rule: evenodd;"/>
+			<path d="M 428,361 L 468,361 Z" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1.3;"/>
+			<polygon points="468 361, 462.5973 363.6098, 462.5973 358.3902" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1; fill: rgb(39%,47%,57%); fill-rule: evenodd;"/>
+			<rect x="28" y="240" width="300" height="58" rx="8" ry="8" style="stroke: rgb(65%,70%,78%); stroke-linecap: butt; stroke-width: 1; fill: rgb(91%,96%,93%); fill-rule: evenodd;"/>
+			<text x="114.4091796875" y="274.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-weight: bold; font-size: 13px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,548) scale(1,-1)">遊戲引擎 GameMixin</text>
+			<text x="117.5" y="255.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,510) scale(1,-1)">階段／回合／判定／廣播</text>
+			<rect x="430" y="240" width="260" height="58" rx="8" ry="8" style="stroke: rgb(65%,70%,78%); stroke-linecap: butt; stroke-width: 1; fill: rgb(98%,95%,87%); fill-rule: evenodd;"/>
+			<text x="486.687744140625" y="274.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-weight: bold; font-size: 13px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,548) scale(1,-1)">Server／Player 共用狀態</text>
+			<text x="495.4716796875" y="255.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,510) scale(1,-1)">on_* 填答、changed.set()</text>
+			<path d="M 579,333 L 579,298 Z" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1.3;"/>
+			<polygon points="579 298, 581.6098 303.4027, 576.3902 303.4027" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1; fill: rgb(39%,47%,57%); fill-rule: evenodd;"/>
+			<text x="589" y="313" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 10px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,626) scale(1,-1)">合法訊息</text>
+			<path d="M 430,273 L 328,273 Z" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1.3;"/>
+			<polygon points="328 273, 333.4027 270.3902, 333.4027 275.6098" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1; fill: rgb(39%,47%,57%); fill-rule: evenodd;"/>
+			<path d="M 328,258 L 430,258 Z" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1.3;"/>
+			<polygon points="430 258, 424.5973 260.6098, 424.5973 255.3902" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1; fill: rgb(39%,47%,57%); fill-rule: evenodd;"/>
+			<text x="344.0" y="290" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 10px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,580) scale(1,-1)">讀寫／事件喚醒</text>
+			<rect x="28" y="142" width="300" height="58" rx="8" ry="8" style="stroke: rgb(65%,70%,78%); stroke-linecap: butt; stroke-width: 1; fill: rgb(100%,100%,100%); fill-rule: evenodd;"/>
+			<text x="114.964599609375" y="176.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-weight: bold; font-size: 13px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,352) scale(1,-1)">B16 JSON Lines 日誌</text>
+			<text x="111.164794921875" y="157.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,314) scale(1,-1)">{ts, dir, peer, msg}／UTF-8</text>
+			<rect x="430" y="142" width="260" height="58" rx="8" ry="8" style="stroke: rgb(65%,70%,78%); stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,94%,98%); fill-rule: evenodd;"/>
+			<text x="489.131591796875" y="176.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-weight: bold; font-size: 13px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,352) scale(1,-1)">A8 Conn.send() → 佇列</text>
+			<text x="502.615234375" y="157.0" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 11px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,314) scale(1,-1)">獨立 writer task → TCP</text>
+			<path d="M 178,240 L 178,200 Z" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1.3;"/>
+			<polygon points="178 200, 180.6098 205.4027, 175.3902 205.4027" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1; fill: rgb(39%,47%,57%); fill-rule: evenodd;"/>
+			<path d="M 270,240 L 270,220 Z" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1.3;"/>
+			<path d="M 270,220 L 560,220 Z" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1.3;"/>
+			<path d="M 560,220 L 560,200 Z" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1.3;"/>
+			<polygon points="560 200, 562.6098 205.4027, 557.3902 205.4027" style="stroke: rgb(39%,47%,57%); stroke-linecap: butt; stroke-width: 1; fill: rgb(39%,47%,57%); fill-rule: evenodd;"/>
+			<text x="355.87451171875" y="226" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 10px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,452) scale(1,-1)">broadcast()／send()</text>
+			<text x="28" y="88" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 12px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,176) scale(1,-1)">共用模組：wire.py、messages.py、validators.py、errors.py</text>
+			<text x="28" y="63" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 12px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,126) scale(1,-1)">生命週期：LOBBY → COMMIT → PLAY → END → OVER</text>
+			<text x="28" y="35" style="font-family: 'Microsoft JhengHei', sans-serif; font-size: 12px;fill: rgb(12%,22%,37%); stroke:none;" transform="translate(0,70) scale(1,-1)">接收經檢查後才填答；送出依每連線 FIFO；所有玩家走同一套協定。</text>
+		</g>
+	</g>
+</svg>
