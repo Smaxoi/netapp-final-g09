@@ -24,7 +24,8 @@ from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (BaseDocTemplate, Frame, HRFlowable, PageTemplate,
-                                Paragraph, Preformatted, Spacer, Table, TableStyle)
+                                Paragraph, Spacer, Table, TableStyle,
+                                XPreformatted)
 
 # 中文字型必須自備：reportlab 內建的 14 支標準字型沒有一個含中日韓字。
 # 每組依序試，找到就用；.ttc 是字型集合，subfontIndex 指定裡面第幾套。
@@ -104,6 +105,8 @@ LI = style("li", spaceAfter=3.5, leftIndent=13, bulletIndent=3)
 
 INLINE_CODE = re.compile(r"`([^`]+)`")
 BOLD = re.compile(r"\*\*([^*]+)\*\*")
+# 單星號斜體。必須在 BOLD 之後才替換，否則 ** 會先被這條吃掉半邊。
+ITALIC = re.compile(r"(?<!\*)\*([^*\n]+)\*(?!\*)")
 LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
 
@@ -118,17 +121,46 @@ def inline(text):
     text = INLINE_CODE.sub(stash, text)
     text = _html.escape(text, quote=False)
     text = BOLD.sub(r"<b>\1</b>", text)
+    text = ITALIC.sub(r"<i>\1</i>", text)
     text = text.replace("→", "&#8594;").replace("—", "&#8212;")
     for i, raw in enumerate(holes):
-        chunk = ('<font face="Mono" size="9" color="#%s">%s</font>'
-                 % (CODE_FG.hexval()[2:], _html.escape(raw, quote=False)))
-        text = text.replace("\x00%d\x00" % i, chunk)
+        text = text.replace("\x00%d\x00" % i, code_runs(raw))
     return text
+
+
+def code_runs(raw):
+    """把行內程式碼排成 <font> 片段，中文不能交給等寬字型。
+
+    Consolas、Menlo、DejaVu Sans Mono 都沒有中日韓字符。整段用 Mono 排，
+    像 `docs/協定陷阱核對.md` 這種中文檔名會**整段空白**地印出來——不是
+    豆腐框，是什麼都沒有，讀者看不出少了字。所以按字元切成 ASCII 與
+    非 ASCII 兩種連續段落，前者用 Mono，後者用中文字型，顏色一致。
+    """
+    hexc = CODE_FG.hexval()[2:]
+    out, buf, buf_ascii = [], [], None
+
+    def flush():
+        if not buf:
+            return
+        face, size = ("Mono", 9) if buf_ascii else ("CJK", 9.6)
+        out.append('<font face="%s" size="%s" color="#%s">%s</font>'
+                   % (face, size, hexc, _html.escape("".join(buf), quote=False)))
+        buf.clear()
+
+    for ch in raw:
+        is_ascii = ch.isascii()
+        if buf and is_ascii != buf_ascii:
+            flush()
+        buf_ascii = is_ascii
+        buf.append(ch)
+    flush()
+    return "".join(out)
 
 
 def dispw(text):
     """顯示寬度：中日韓全形字算 2，其餘算 1；Markdown 的標記不計入。"""
     plain = LINK.sub(r"\1", str(text)).replace("**", "").replace("`", "")
+    plain = ITALIC.sub(r"\1", plain)
     return sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in plain)
 
 
@@ -154,8 +186,12 @@ def build(md, width):
             while j < len(lines) and not lines[j].strip().startswith("```"):
                 buf.append(lines[j])
                 j += 1
-            code = Preformatted("\n".join(buf), style("code", fontName="Mono", fontSize=8.4,
-                                                      leading=11.8, spaceAfter=0))
+            # 用 XPreformatted 而不是 Preformatted：前者吃 <font> 標記，
+            # 空白與換行一樣照留。中文註解若整塊交給 Mono 會印成空白
+            # （見 code_runs 的說明），所以逐行切成 ASCII／中文兩種字型。
+            body = "\n".join(code_runs(ln) for ln in buf)
+            code = XPreformatted(body, style("code", fontName="Mono", fontSize=8.4,
+                                             leading=11.8, spaceAfter=0))
             out.append(Table([[code]], colWidths=[width],
                              style=TableStyle([
                                  ("BACKGROUND", (0, 0), (-1, -1), CODE_BG),
