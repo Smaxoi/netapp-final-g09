@@ -236,6 +236,15 @@ class ClientDisplay:
         elif kind == "GAME_START":
             self.phase = "COMMIT"
             self.reveals.clear()
+            self.turn_results.clear()
+            self.eliminated.clear()
+            self.forfeited.clear()
+            self.disqualified.clear()
+            self.ranking.clear()
+            self.turn_id = self.guesser = self.current_guess = None
+            self.responders = []
+            self.alive = []
+            self.turn_started = self.turn_timeout = None
             self.order = list(msg.get("order", []))
             self.rules = dict(msg.get("rules", {}))
             self.candidates = {
@@ -244,6 +253,10 @@ class ClientDisplay:
                 if player_id != self.player_id
             }
             self.events.append(f"遊戲開始，輪轉順序：{' → '.join(self.order)}")
+        elif kind == "COMMITS":
+            self.order = list(msg.get("order", self.order))
+            self.candidates = {player_id: self.candidates[player_id]
+                               for player_id in self.order if player_id in self.candidates}
         elif kind == "TURN":
             self.phase = "PLAY"
             self.turn_id = msg.get("turn_id")
@@ -255,6 +268,9 @@ class ClientDisplay:
             self.turn_timeout = self.rules.get("guess_timeout")
             self.events.append(f"第 {self.turn_id} 回合：{self.guesser} 喊數")
         elif kind == "GUESS_MADE":
+            self.phase = "PLAY"
+            self.turn_id = msg.get("turn_id")
+            self.guesser = msg.get("guesser")
             self.current_guess = msg.get("guess")
             self.responders = list(msg.get("responders", []))
             self.turn_started = time.monotonic()
@@ -347,6 +363,38 @@ class ClientDisplay:
             for row in results
         ) or "無回報"
 
+    def render_play(self, secret: str | None, deadline: float | None = None) -> str:
+        """呈現目前回合與最近的公開喊數、回報。"""
+        header = f"[{self.phase}] 回合 {self.turn_id or '-'} | 你的秘密: {secret or '尚未設定'}"
+        if deadline is not None:
+            remaining = max(0.0, deadline - time.monotonic())
+            header += f" | 剩餘時間: {remaining:.1f}s"
+        order = " -> ".join(self.order) or "尚未決定"
+        candidates = ", ".join(f"{player}={len(values)}"
+                               for player, values in self.candidates.items()) or "無"
+        lines = ["=" * 50, header, f"輪轉: {order} | 候選數: {candidates}", "-" * 50]
+        if self.turn_results:
+            lines.append("[近期紀錄]")
+            for result in self.turn_results[-10:]:
+                turn_id = result.get("turn_id")
+                guesser = result.get("guesser", "?")
+                guess = result.get("guess")
+                if guess is None:
+                    lines.append(f"  R{turn_id} | {guesser} 喊數逾時或跳過")
+                    continue
+                responses = ", ".join(
+                    f"{row.get('player', row.get('player_id'))}: {row.get('a')}A{row.get('b')}B"
+                    for row in result.get("results", [])
+                ) or "無回報"
+                lines.append(f"  R{turn_id} | {guesser} 喊 {guess} -> {responses}")
+        for label, players in (("淘汰", self.eliminated), ("棄權", self.forfeited),
+                               ("取消資格", self.disqualified)):
+            if players:
+                lines.append(f"{label}: {', '.join(players)}")
+        if self.turn_results or self.eliminated or self.forfeited or self.disqualified:
+            lines.append("-" * 50)
+        return "\n".join(lines)
+
     def render(self) -> str:
         """回傳可直接印到終端機的完整資訊摘要。"""
         lines = [f"階段：{self.phase}"]
@@ -366,6 +414,12 @@ class ClientDisplay:
             lines.append(f"目前回合：{self.turn_id}，喊數者：{self.guesser}")
         if self.current_guess is not None:
             lines.append(f"目前喊數：{self.current_guess}；回報者：{', '.join(self.responders)}")
+        if self.turn_results:
+            result = self.turn_results[-1]
+            guess_value = result.get("guess")
+            guess_detail = f"，喊數 {guess_value}" if guess_value is not None else "，喊數逾時或跳過"
+            lines.append(f"第 {result.get('turn_id')} 回合結果{guess_detail}："
+                         f"{self._format_results(result.get('results', []))}")
         if self.candidates:
             lines.append("對手剩餘候選：" + ", ".join(
                 f"{player_id}={len(cands)}"
@@ -477,8 +531,9 @@ async def run(args) -> None:
 
     async def prompt_guess(turn_id: int, deadline: float) -> None:
         try:
+            print(display.render_play(session.secret, deadline))
             while current_prompt("GUESS", turn_id, deadline):
-                print(f"第 {turn_id} 回合，請輸入喊數：", end="", flush=True)
+                print(">> 輪到你喊數（四位不重複數字，或 /chat 訊息）：", end="", flush=True)
                 line = await prompt_line(deadline)
                 if line is None:
                     continue
@@ -495,10 +550,13 @@ async def run(args) -> None:
 
     async def prompt_feedback(turn_id: int, guessed_value: str, deadline: float) -> None:
         draft = session.prepare_feedback(turn_id, guessed_value)
-        print(f"回合 {turn_id}，自己的秘密 {session.secret}，對方喊數 {guessed_value}，"
-              f"預填回報 {draft['a']}A{draft['b']}B")
+        print(display.render_play(session.secret, deadline))
+        print(f">> {display.guesser} 喊數: {guessed_value}")
+        print(f">> 系統試算: {draft['a']}A{draft['b']}B")
+        print("-" * 50)
         try:
             while current_prompt("FEEDBACK", turn_id, deadline):
+                print("請按 Enter 接受預填回報，或輸入 A B 修改（兩數字中間要有空格）：", end="", flush=True)
                 line = await prompt_line(deadline)
                 if line is None:
                     continue
@@ -511,8 +569,7 @@ async def run(args) -> None:
                     a, b = parse_feedback_input(answer)
                     changed = (a, b) != (draft["a"], draft["b"])
                     if changed:
-                        print(f"回合 {turn_id}，自己的秘密 {session.secret}，對方喊數 {guessed_value}，"
-                              f"修改回報 {a}A{b}B；請輸入 y 確認")
+                        print(f"修改回報 {a}A{b}B；請輸入 y 確認")
                         confirmation = await prompt_line(deadline)
                         if confirmation is None:
                             continue
@@ -578,6 +635,7 @@ async def run(args) -> None:
             elif kind == "COMMITS":
                 stop_prompt()
                 session.handle_commits(msg)
+                display.handle(msg)
             elif kind == "PING":
                 await send(pong(msg["nonce"]) if "nonce" in msg else pong())
             elif kind == "TURN":
@@ -602,7 +660,7 @@ async def run(args) -> None:
                     stop_prompt()
                 session.handle_turn_result(msg)
                 display.handle(msg)
-                print(display.render())
+                print(display.render_play(session.secret))
             elif kind == "CHAT":
                 display.handle(msg)
                 entry = display.chat[-1]

@@ -133,14 +133,94 @@ class ClientLiveInputTests(unittest.IsolatedAsyncioTestCase):
                 while text not in output.getvalue():
                     await asyncio.sleep(0.001)
 
-            await asyncio.wait_for(wait_for_text("預填回報 0A2B"), 1)
+            await asyncio.wait_for(wait_for_text("系統試算: 0A2B"), 1)
             await self.input.queue.put("0 0")
             await asyncio.wait_for(wait_for_text("修改回報 0A0B"), 1)
             await self.input.queue.put("y")
             await self.wait_for_type("FEEDBACK")
-        self.assertIn("自己的秘密 0427，對方喊數 1234，預填回報 0A2B", output.getvalue())
-        self.assertIn("自己的秘密 0427，對方喊數 1234，修改回報 0A0B", output.getvalue())
+        self.assertIn("[PLAY] 回合 1 | 你的秘密: 0427 | 剩餘時間:", output.getvalue())
+        self.assertIn(">> p2 喊數: 1234", output.getvalue())
+        self.assertIn(">> 系統試算: 0A2B", output.getvalue())
+        self.assertIn("修改回報 0A0B", output.getvalue())
         self.assertIn({"type": "FEEDBACK", "turn_id": 1, "a": 0, "b": 0}, self.writer.messages)
+
+    async def test_feedback_prompt_explains_input_and_reprompts_after_error(self):
+        output = io.StringIO()
+        prompt = "請按 Enter 接受預填回報，或輸入 A B 修改（兩數字中間要有空格）："
+        with redirect_stdout(output):
+            await self.start_game()
+            await self.reader.send({"type": "GUESS_MADE", "turn_id": 1,
+                                    "guesser": "p2", "guess": "1234", "responders": ["p1"]})
+
+            async def wait_for_prompt(count):
+                while output.getvalue().count(prompt) < count:
+                    await asyncio.sleep(0.001)
+
+            await asyncio.wait_for(wait_for_prompt(1), 1)
+            await self.input.queue.put("1A2B")
+            await asyncio.wait_for(wait_for_prompt(2), 1)
+            await self.input.queue.put("")
+            await self.wait_for_type("FEEDBACK")
+        self.assertIn("輸入錯誤", output.getvalue())
+        self.assertIn({"type": "FEEDBACK", "turn_id": 1, "a": 0, "b": 2}, self.writer.messages)
+
+    async def test_guess_shows_all_players_feedback_when_result_arrives(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            await self.start_game()
+            await self.reader.send({"type": "TURN", "turn_id": 1,
+                                    "guesser": "p1", "alive": ["p1", "p2", "p3"]})
+            await self.input.queue.put("1234")
+            await self.wait_for_type("GUESS")
+            await self.reader.send({"type": "GUESS_MADE", "turn_id": 1, "guesser": "p1",
+                                    "guess": "1234", "responders": ["p2", "p3"]})
+            await self.reader.send({"type": "TURN_RESULT", "turn_id": 1, "guesser": "p1",
+                                    "guess": "1234", "results": [
+                                        {"player": "p2", "a": 1, "b": 2},
+                                        {"player": "p3", "a": 0, "b": 1},
+                                    ]})
+            await self.reader.send({"type": "PING", "nonce": "done"})
+            await self.wait_for_type("PONG")
+        self.assertIn("R1 | p1 喊 1234 -> p2: 1A2B, p3: 0A1B", output.getvalue())
+
+    async def test_next_guess_shows_recent_turns_with_feedback(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            await self.start_game()
+            await self.reader.send({"type": "TURN_RESULT", "turn_id": 1, "guesser": "p2",
+                                    "guess": "1234", "results": [
+                                        {"player": "p1", "a": 0, "b": 2},
+                                    ]})
+            await self.reader.send({"type": "TURN_RESULT", "turn_id": 2, "guesser": "p1",
+                                    "guess": "5678", "results": [
+                                        {"player": "p2", "a": 1, "b": 0},
+                                    ]})
+            await self.reader.send({"type": "TURN", "turn_id": 3,
+                                    "guesser": "p1", "alive": ["p1", "p2"]})
+
+            async def wait_for_prompt():
+                while ">> 輪到你喊數" not in output.getvalue():
+                    await asyncio.sleep(0.001)
+
+            await asyncio.wait_for(wait_for_prompt(), 1)
+        last_screen = output.getvalue().rsplit("=" * 50, 1)[-1]
+        self.assertIn("[PLAY] 回合 3 | 你的秘密: 0427 | 剩餘時間:", last_screen)
+        self.assertIn("輪轉: p1 -> p2 | 候選數: p2=", last_screen)
+        self.assertIn("R1 | p2 喊 1234 -> p1: 0A2B", last_screen)
+        self.assertIn("R2 | p1 喊 5678 -> p2: 1A0B", last_screen)
+
+    def test_new_game_clears_old_history_and_public_order_is_used(self):
+        display = client_session.ClientDisplay()
+        display.handle({"type": "WELCOME", "player_id": "p1"})
+        display.handle({"type": "GAME_START", "order": ["p1", "p2", "p3"], "rules": {}})
+        display.handle({"type": "TURN_RESULT", "turn_id": 1, "guesser": "p1",
+                        "guess": "1234", "results": [], "eliminated": ["p2"]})
+        display.handle({"type": "GAME_START", "order": ["p1", "p2", "p3"], "rules": {}})
+        display.handle({"type": "COMMITS", "order": ["p3", "p1"]})
+        screen = display.render_play("0427")
+        self.assertIn("輪轉: p3 -> p1 | 候選數: p3=5040", screen)
+        self.assertNotIn("R1", screen)
+        self.assertNotIn("淘汰", screen)
 
     async def test_received_commits_and_results_feed_reveal_verification(self):
         output = io.StringIO()
