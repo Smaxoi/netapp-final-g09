@@ -58,12 +58,11 @@ class ParserTests(unittest.TestCase):
             self.parse_error([command, "--host", "localhost"])
             self.parse_error([command, "--name", "player"])
 
-    def test_log_directory_is_only_available_for_the_human_client(self):
-        args = bc.parse_args(["client", "--host", "localhost", "--name", "human",
-                              "--client-log-dir", "human-logs"])
-        self.assertEqual(args.client_log_dir, "human-logs")
-        self.parse_error(["ai", "--host", "localhost", "--name", "bot",
-                          "--client-log-dir", "ignored-logs"])
+    def test_log_directory_is_available_for_both_clients(self):
+        for command in ("client", "ai"):
+            args = bc.parse_args([command, "--host", "localhost", "--name", "player",
+                                  "--client-log-dir", "participant-logs"])
+            self.assertEqual(args.client_log_dir, "participant-logs")
 
     def test_player_bot_and_port_ranges(self):
         for options in [
@@ -117,11 +116,12 @@ class DispatchTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_ai_dispatch_passes_all_player_options(self):
         args = bc.parse_args(["ai", "--host", "localhost", "--port", "5601", "--name", "bot",
-                              "--team", "G09", "--quiet"])
+                              "--team", "G09", "--quiet", "--client-log-dir", "ai-logs"])
         run = AsyncMock()
         with patch("bcproto.ai.agent.AIAgent", return_value=SimpleNamespace(run=run)) as factory:
             await bc.run(args)
-        factory.assert_called_once_with(host="localhost", port=5601, name="bot", team="G09", quiet=True)
+        factory.assert_called_once_with(host="localhost", port=5601, name="bot", team="G09", quiet=True,
+                                        client_log_dir="ai-logs")
         run.assert_awaited_once_with()
 
     async def test_missing_teammate_interfaces_report_explicit_dependency(self):

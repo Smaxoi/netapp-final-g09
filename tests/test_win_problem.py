@@ -57,7 +57,9 @@ class WindowsRedirectEncodingTests(unittest.IsolatedAsyncioTestCase):
                 writer.write(
                     b'{"type": "GAME_START", "game_id": "g-win", '
                     b'"players": ["p1", "p2"], "order": ["p1", "p2"], '
-                    b'"rules": {"guess_timeout": 60, "feedback_timeout": 60}}\n'
+                    b'"rules": {"guess_timeout": 60, "feedback_timeout": 60, '
+                    b'"commit_timeout": 30, "reveal_timeout": 15, '
+                    b'"max_turns": 120, "max_skips": 3}}\n'
                 )
                 await writer.drain()
                 await asyncio.wait_for(reader.readline(), timeout=2.0)  # COMMIT
