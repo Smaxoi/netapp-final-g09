@@ -28,6 +28,20 @@ import uuid
 from ..errors import TIMEOUT
 from ..rules import compute_ranking, filter_candidates, verify_reveal
 
+#: 開監聽埠時要不要設 `SO_REUSEADDR`（§5.3-7）。
+#:
+#: 兩個平台的同名選項語意**不一樣**，不能一律設 True：
+#:
+#: * POSIX：只放寬「前一個 socket 還在 TIME_WAIT」的限制。自我測試連續開關
+#:   十幾個埠，不設會 bind 失敗，所以這裡要設。
+#: * Windows：允許綁到**正在被使用中**的埠。第二隻 server 會靜悄悄地綁上
+#:   同一個埠、兩隻同時在聽，玩家散落在兩邊，而且誰都不報錯——12/22 主持
+#:   時手滑開兩隻就會變成「大家都連上了但開不了局」。Windows 的監聽埠本來
+#:   就不會卡在 TIME_WAIT，不需要這個選項。
+#:
+#: 這條跟 asyncio 自己的預設規則一致（`base_events.py` 的 `create_server`）。
+REUSE_ADDRESS = os.name == "posix" and sys.platform != "cygwin"
+
 #: `LOBBY.min_players` 固定為 2（§11.2）；`max_players` 才是 `--players`。
 MIN_PLAYERS = 2
 
@@ -214,6 +228,31 @@ class GameMixin:
         if player.out_turn is None:
             player.out_turn = self.turn_id
 
+    def sweep_disconnected(self, alive: list, forfeited: list) -> list:
+        """把「本回合義務已盡、但連線已斷」的人補判為當回合棄權。
+
+        兩個離場判定點各有死角：`settle_turn()` 只走回報者，`announce_skip()`
+        只看喊數者。兩邊都抓不到同一種人——**送出合法 `GUESS` 或 `FEEDBACK`
+        之後才斷線的玩家**。他沒有違規，所以不會被那兩個判定點判掉，卻會一路
+        維持 `ALIVE` 到下一回合輪到他當回報者，才因為沒回報而出局。
+
+        晚一回合有兩個後果：`play_phase()` 的 `len(alive) <= 1` 多算一個人，
+        兩人局要多跑一個回合才結束；而且 `depart()` 記的 `out_turn` 晚一回合，
+        若那個多出來的回合剛好有別人被猜中，兩人的相對名次就會顛倒。`FORFEIT`
+        本來就涵蓋斷線，所以在回合結束時補這一刀。
+
+        回傳的名單依**輪轉順序**排列（§11.3）——`alive` 本身就是這個順序。
+        """
+        for pid in alive:
+            player = self.players[pid]
+            if player.status == "ALIVE" and self.gone(pid):
+                self.depart(player, "FORFEIT")
+                forfeited.append(pid)
+
+        rank = {pid: i for i, pid in enumerate(alive)}
+        forfeited.sort(key=lambda pid: rank[pid])
+        return forfeited
+
     # ==================================================================
     # B10：LOBBY
     # ==================================================================
@@ -324,15 +363,20 @@ class GameMixin:
     async def run_turn(self, guesser: str, alive: list) -> None:
         """一個回合：`TURN` → 等 `GUESS` → `GUESS_MADE` → 等 `FEEDBACK`
         → 一致性檢查 → `TURN_RESULT` → 淘汰揭示。
+
+        `results` 與三個名單欄位都依**輪轉順序**排列（§11.3）。`results`
+        不能照 `self.feedback` 的插入順序走——那是 `FEEDBACK` 的**抵達**
+        順序，誰的網路快誰就排前面，同一局重跑一次排法還會不一樣。
         """
         guess = await self.collect_guess(guesser, alive)
         if guess is None:
-            self.announce_skip(guesser)
+            self.announce_skip(guesser, alive)
             return
 
         responders = [pid for pid in alive if pid != guesser]
         await self.collect_feedback(guesser, guess, responders)
         eliminated, forfeited, disqualified = self.settle_turn(guess, responders)
+        forfeited = self.sweep_disconnected(alive, forfeited)
 
         self.broadcast({
             "type": "TURN_RESULT",
@@ -340,8 +384,9 @@ class GameMixin:
             "guesser": guesser,
             "guess": guess,
             "skipped": False,
-            "results": [{"player": pid, "a": a, "b": b}
-                        for pid, (a, b) in self.feedback.items()],
+            "results": [{"player": pid, "a": self.feedback[pid][0],
+                         "b": self.feedback[pid][1]}
+                        for pid in responders if pid in self.feedback],
             "eliminated": eliminated,
             "forfeited": forfeited,
             "disqualified": disqualified,
@@ -363,11 +408,14 @@ class GameMixin:
         self.guess_open = False
         return self.cur_guess
 
-    def announce_skip(self, guesser: str) -> None:
+    def announce_skip(self, guesser: str, alive: list) -> None:
         """沒喊數的回合。連續未喊達 `--max-skips` 即判棄權（§12.3）。
 
         `skipped` 與 `guess is None` 必須同真同假，而且 `results` 一定是空的
         ——§11.3 會檢查這兩件事。
+
+        跳過的回合沒有回報者，所以這一輪斷線的人只能靠 `sweep_disconnected()`
+        抓。`forfeited` 依輪轉順序排。
         """
         player = self.players[guesser]
         player.skips += 1
@@ -375,6 +423,7 @@ class GameMixin:
         if player.skips >= self.a.max_skips or self.gone(guesser):
             self.depart(player, "FORFEIT")
             forfeited.append(guesser)
+        forfeited = self.sweep_disconnected(alive, forfeited)
 
         self.broadcast({
             "type": "TURN_RESULT",
@@ -548,8 +597,9 @@ class GameMixin:
 
         規範點名的三件事都在這裡：
 
-        * **`SO_REUSEADDR`**（§5.3-7）。自我測試會連續開關同一個埠，不設這個
-          選項會卡在前一次的 TIME_WAIT 而 bind 失敗。
+        * **`SO_REUSEADDR`**（§5.3-7）。自我測試會連續開關同一個埠，在 POSIX
+          不設這個選項會卡在前一次的 TIME_WAIT 而 bind 失敗。**Windows 不能
+          設**，理由見 `REUSE_ADDRESS`。
         * **`--games` 迴圈**（§5.3-6）。`0` 表示不限；做完指定局數就回傳，
           監聽埠與主控台執行緒都不留，行程自行結束。
         * **主控台只在真的終端機才讀**（§5.3-8）。stdin 是 `/dev/null`、`NUL`、
@@ -560,10 +610,9 @@ class GameMixin:
         `games_played`，這裡只負責「開場前清乾淨、散場後收乾淨」。
         """
         loop = asyncio.get_running_loop()
-        # reuse_address 就是 SO_REUSEADDR；asyncio 在 POSIX 預設開啟、
-        # Windows 預設關閉，所以明確指定，三種作業系統行為才一致。
         server = await asyncio.start_server(
-            self.handle_conn, self.a.host, self.a.port, reuse_address=True)
+            self.handle_conn, self.a.host, self.a.port,
+            reuse_address=REUSE_ADDRESS)
 
         bound = ", ".join(self._socket_names(server))
         games = "不限" if self.a.games == 0 else str(self.a.games)

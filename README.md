@@ -168,7 +168,10 @@ python bc.py ai --host 127.0.0.1 --port 5040 --name G09-AI --team G09 --quiet
 | `--port` | `5040` | TCP 埠號 |
 | `--name` | 必填 | 玩家名稱，1–20 字，同局不可重複 |
 | `--team` | `G00` | 組別代碼，例如 `G07` |
+| `--client-log-dir` | `client-logs` | （僅 `client`）人類客戶端日誌目錄 |
 | `--quiet` | — | （僅 `ai`）減少輸出 |
+
+`ai` 尚未提供日誌目錄介面，因此不接受 `--client-log-dir`，避免參數被靜默忽略。
 
 > 12/22 跨組對玩時，玩家名稱須以組別代碼開頭：`G09-AI`、`G09-小明`。
 
@@ -197,10 +200,14 @@ python bc.py ai --host 127.0.0.1 --port 5040 --name G09-AI --team G09 --quiet
 ├── README.md             # 本說明文件
 ├── logs/                 # 伺服器日誌（每局一檔，JSON Lines）
 ├── docs/
-│   ├── 設計報告.pdf       # 10–15 頁
-│   └── 簡報.pdf          # 11/10 與期末投影片
+│   ├── 部署與登記.md      # 啟動、連線與登記步驟
+│   ├── 協定陷阱核對.md    # 規範與回歸案例
+│   └── evidence/         # 測試輸出、日誌與外網連通證據
+├── tools/                # TCP 探測與 Windows 背景啟動工具
 └── tests/                # 自行設計的測試與自我測試工具輸出
 ```
+
+正式設計報告 PDF 與全組期末投影片仍需另行完成。
 
 ---
 
@@ -240,15 +247,32 @@ AI 為每位存活對手維護一個候選集合，並以**每一則 `TURN_RESUL
 
 ## 測試
 
-### 協定自我測試工具
-
-課程提供的 `bc_selftest.py` 共 **48 項**檢查：
+### 本組測試
 
 ```bash
-python bc_selftest.py --server "python bc.py server" --port 5600 --json result.json
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+測試包含協定層、CLI、遊戲引擎、玩家端，以及實際啟動 AI 子行程完成連續兩局的整合測試。
+其中 100 局策略模擬耗時較長。最新本機結果見 [本機驗證](docs/evidence/本機驗證.md)。
+PDF §16.3 的 bool、ASCII 數字、TCP 切行、Windows 編碼及 §13 fatal 判定，
+另有 [核對紀錄與整合案例](docs/協定陷阱核對.md)。
+
+### 協定自我測試工具
+
+課程提供的 `bc_selftest.py` 共 **48 項**檢查，須另行取得。
+以下假設放在 `bc_selftest/bc_selftest.py`；`--server` 明確指定本專案根目錄的入口：
+
+```bash
+python -X utf8 bc_selftest/bc_selftest.py --server "python -X utf8 bc.py server" --port 5600 --json result.json
 ```
 
 加上 `--skip-bots` 可略過最花時間的純 AI 對局一節（只跑 38 項）。
+2026/12/16 已重跑完整 48 項，全部通過、0 略過，包含 2～6 人各 10 局 AI 對戰。
+原始 [完整輸出](docs/evidence/official-selftest-20261216/stdout.txt) 與
+[逐項結果](docs/evidence/official-selftest-20261216/results.json) 已保存。
+此腳本測試本機 TCP；外部連通與完整跨組對局另外驗收。
 
 ### 對照課程參考實作
 
@@ -276,6 +300,19 @@ nc -vz 主機 5040
 Test-NetConnection 主機 -Port 5040
 ```
 
+亦可從外部網路執行本組工具並保存 TCP 連通證據：
+
+```bash
+python tools/check_endpoint.py --host HOST --port 5040 --output docs/evidence/external-tcp.json
+```
+
+工具只連線後關閉，不加入大廳。部署與登記流程見 [部署與登記](docs/部署與登記.md)。
+TCP 成功仍須另外確認完整協定對局與助教外部驗收。
+
+Windows 背景啟動可使用 `tools/start_server.ps1 -Port 8000`；4 人到齊自動開局，
+不讀取主控台命令。執行狀態放 `runtime/`，正式伺服器日誌仍放 `logs/`。
+目前路由器把對外 TCP 5040 轉到本機 8000；外部玩家使用 5040，server 的本機監聽仍為 8000。
+
 ---
 
 ## 時程
@@ -294,7 +331,9 @@ Test-NetConnection 主機 -Port 5040
 
 | 工具 | 用途 | 範圍 |
 |---|---|---|
-| `______` | `______` | `______` |
+| OpenAI Codex | 協助理解規範、協定層與入口實作、測試、部署工具及技術文件整理 | A1～A13、S8 及其測試；`tools/check_endpoint.py`、`tools/start_server.ps1`、README、進度表與 `docs/` 技術文件 |
+
+上列記錄協定層與部署工具的使用範圍；其他模組的使用情形由負責組員補充，完整聲明另併入設計報告。
 
 > 依規範 7.2 節，可以使用生成式 AI 工具輔助開發，但必須說明使用的工具、用途與範圍。
 > 每位組員都要能解釋所繳交的每一段程式。

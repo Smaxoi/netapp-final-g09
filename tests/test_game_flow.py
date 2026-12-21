@@ -630,6 +630,93 @@ def test_reveal_request_goes_only_to_the_person_concerned():
     asyncio.run(main())
 
 
+# ---------------------------------------------------------------------------
+# §11.3：名單欄位的排序，以及斷線的當回合判定
+# ---------------------------------------------------------------------------
+
+def test_turn_result_results_follow_rotation_order_not_arrival_order():
+    """§11.3：`results` 依**輪轉順序**，不是 `FEEDBACK` 的抵達順序。
+
+    照抵達順序排的話，誰的網路快誰就排前面，同一局重跑一次排法還會不一樣。
+    這裡讓兩位回報者**倒著**回報，排出來必須仍是輪轉順序。
+    """
+    async def main():
+        with tempfile.TemporaryDirectory() as log_dir:
+            srv = Server(make_args(log_dir, players=3))
+            task = asyncio.create_task(srv.run_game())
+            clients = [Client("甲", "0275"), Client("乙", "1836"),
+                       Client("丙", "4901")]
+            try:
+                turn = await _reach_first_turn(srv, clients)
+                guesser = find(clients, turn["guesser"])
+                rotation = [pid for pid in turn["alive"] if pid != turn["guesser"]]
+                assert len(rotation) == 2, "要兩位回報者，順序才有意義"
+
+                srv.dispatch(guesser.conn, {"type": "GUESS", "turn_id": turn["turn_id"],
+                                            "guess": "0123"})
+                assert await until(lambda: guesser.conn.has("GUESS_MADE"))
+
+                for pid in reversed(rotation):          # 倒著回報
+                    responder = find(clients, pid)
+                    a, b = score(responder.secret, "0123")
+                    srv.dispatch(responder.conn, {"type": "FEEDBACK",
+                                                  "turn_id": turn["turn_id"],
+                                                  "a": a, "b": b})
+
+                assert await until(lambda: clients[0].conn.has("TURN_RESULT"))
+                result = clients[0].conn.of("TURN_RESULT")[0]
+                assert [row["player"] for row in result["results"]] == rotation
+            finally:
+                # 失敗時也要關掉日誌，否則 Windows 刪不掉暫存目錄，
+                # 冒出來的 PermissionError 會把真正的斷言錯誤蓋掉。
+                await stop(srv, task)
+    asyncio.run(main())
+
+
+def test_disconnecting_after_a_valid_guess_forfeits_in_the_same_turn():
+    """送出合法 `GUESS` 之後才斷線的人，也要當回合判棄權。
+
+    他不在 `responders` 裡，`settle_turn()` 不會檢查他；`announce_skip()`
+    也輪不到他，因為他確實喊了數。2026/12/21 之前這種人會一路維持 `ALIVE`
+    到下一回合，`out_turn` 跟著晚一回合，名次可能因此顛倒，兩人局還會多跑
+    一個空回合才結束。
+    """
+    async def main():
+        with tempfile.TemporaryDirectory() as log_dir:
+            srv = Server(make_args(log_dir, players=2))
+            task = asyncio.create_task(srv.run_game())
+            clients = [Client("甲", "0275"), Client("乙", "1836")]
+            try:
+                turn = await _reach_first_turn(srv, clients)
+                guesser = find(clients, turn["guesser"])
+                responder = find(clients, [p for p in turn["alive"]
+                                           if p != turn["guesser"]][0])
+
+                srv.dispatch(guesser.conn, {"type": "GUESS", "turn_id": turn["turn_id"],
+                                            "guess": "0123"})
+                assert await until(lambda: guesser.conn.has("GUESS_MADE"))
+                guesser.conn.close()                # 喊完就斷線
+
+                a, b = score(responder.secret, "0123")
+                srv.dispatch(responder.conn, {"type": "FEEDBACK",
+                                              "turn_id": turn["turn_id"],
+                                              "a": a, "b": b})
+
+                assert await until(lambda: responder.conn.has("TURN_RESULT"))
+                result = responder.conn.of("TURN_RESULT")[0]
+                assert result["forfeited"] == [guesser.pid]
+                assert result["results"] == [{"player": responder.pid, "a": a, "b": b}]
+
+                player = srv.players[guesser.pid]
+                assert player.status == "FORFEIT"
+                assert player.out_turn == turn["turn_id"]
+                # 當回合就判掉，所以回合一結束就只剩一個人，不必多跑一個空回合。
+                assert srv.alive_ids(list(srv.players)) == [responder.pid]
+            finally:
+                await stop(srv, task)
+    asyncio.run(main())
+
+
 if __name__ == "__main__":
     passed = failed = 0
     for name, fn in sorted(globals().items()):

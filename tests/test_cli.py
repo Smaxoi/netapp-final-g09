@@ -58,6 +58,13 @@ class ParserTests(unittest.TestCase):
             self.parse_error([command, "--host", "localhost"])
             self.parse_error([command, "--name", "player"])
 
+    def test_log_directory_is_only_available_for_the_human_client(self):
+        args = bc.parse_args(["client", "--host", "localhost", "--name", "human",
+                              "--client-log-dir", "human-logs"])
+        self.assertEqual(args.client_log_dir, "human-logs")
+        self.parse_error(["ai", "--host", "localhost", "--name", "bot",
+                          "--client-log-dir", "ignored-logs"])
+
     def test_player_bot_and_port_ranges(self):
         for options in [
             ["--players", "1"], ["--players", "7"], ["--players", "2.5"],
