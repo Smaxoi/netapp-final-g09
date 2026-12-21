@@ -11,7 +11,7 @@ import uuid
 
 from ..messages import build_client_message, commit, feedback, guess as build_guess, reveal
 from ..rules import ALL_NUMBERS, filter_candidates, make_commit, score, verify_reveal
-from ..validators import valid_feedback, valid_number
+from ..validators import valid_feedback, valid_hex32, valid_hex64, valid_number
 from ..wire import MAX_LINE, decode_line, encode
 from .ui import AsyncInput, parse_feedback_input, parse_secret_input
 from ..messages import hello, pong
@@ -71,6 +71,9 @@ class ClientSession:
         self.commit: str | None = None
         self.player_id: str | None = None
         self.records: list[tuple[int, str, int, int]] = []
+        self.commits: dict[str, str] = {}
+        self.commits_received = False
+        self.public_records: dict[str, list[tuple[int, str, int, int]]] = {}
         self._feedback_drafts: dict[int, tuple[str, int, int]] = {}
 
     def handle_welcome(self, msg: dict) -> None:
@@ -136,34 +139,58 @@ class ClientSession:
         self.records.append((turn_id, draft[0], actual_a, actual_b))
         return feedback(turn_id, actual_a, actual_b)
 
-    def verify_revealed(self, msg: dict) -> dict | None:
-        """C14：本地重算 REVEALED，不盲信 server 的 verdict。
+    def handle_commits(self, msg: dict) -> None:
+        """保存各玩家公開的承諾值。"""
+        self.commits = dict(msg.get("commits", {}))
+        self.commits_received = True
 
-        非自己玩家的揭示回傳 None；自己的揭示回傳本地判定、server 判定
-        以及兩者是否一致。
-        """
+    def handle_turn_result(self, msg: dict) -> None:
+        """保存各玩家的公開回報，供揭示時重算。"""
+        guess = msg.get("guess")
+        if guess is None:
+            return
+        for row in msg.get("results", []):
+            player = row.get("player", row.get("player_id"))
+            self.public_records.setdefault(player, []).append(
+                (msg["turn_id"], guess, row["a"], row["b"])
+            )
+
+    def verify_revealed(self, msg: dict) -> dict:
+        """依承諾及回報紀錄，重算任一玩家的揭示判定。"""
         revealed_player = msg.get("player_id", msg.get("player"))
-        if self.player_id is not None and revealed_player != self.player_id:
-            return None
-        if self.commit is None:
-            raise ValueError("尚未建立 COMMIT，無法驗證揭示")
+        own_reveal = revealed_player == self.player_id
+        commitment = self.commit if own_reveal else self.commits.get(revealed_player)
+        if not valid_hex64(commitment):
+            raise ValueError(f"缺少玩家 {revealed_player} 的有效承諾值")
+        if own_reveal and self.commits_received and not valid_hex64(self.commits.get(revealed_player)):
+            raise ValueError(f"缺少玩家 {revealed_player} 的有效公開承諾值")
 
         secret = msg.get("secret")
         salt = msg.get("salt")
+        if (secret is None) != (salt is None) or (
+            secret is not None and (not valid_number(secret) or not valid_hex32(salt))
+        ):
+            raise ValueError(f"玩家 {revealed_player} 的揭示格式錯誤")
+        records = self.records if own_reveal else self.public_records.get(revealed_player, [])
         local_verdict, local_bad_turns = verify_reveal(
-            self.commit, self.records, secret, salt
+            commitment, records, secret, salt
         )
         server_verdict = msg.get("verdict")
         server_bad_turns = msg.get("bad_turns", [])
+        broadcast_commit = self.commits.get(revealed_player)
+        commit_consistent = (broadcast_commit == commitment
+                             if own_reveal and broadcast_commit is not None else None)
         return {
             "player": revealed_player,
             "local_verdict": local_verdict,
             "local_bad_turns": local_bad_turns,
             "server_verdict": server_verdict,
             "server_bad_turns": server_bad_turns,
+            "commit_consistent": commit_consistent,
             "consistent": (
                 local_verdict == server_verdict
                 and local_bad_turns == server_bad_turns
+                and commit_consistent is not False
             ),
         }
 
@@ -208,6 +235,7 @@ class ClientDisplay:
             self.events.append(f"大廳：{len(self.lobby_players)} 位玩家")
         elif kind == "GAME_START":
             self.phase = "COMMIT"
+            self.reveals.clear()
             self.order = list(msg.get("order", []))
             self.rules = dict(msg.get("rules", {}))
             self.candidates = {
@@ -289,6 +317,29 @@ class ClientDisplay:
         self.close_reason = f"連線已中斷：{detail}"
         self.events.append(self.close_reason)
 
+    def handle_reveal_verification(self, result: dict) -> None:
+        """保存本地驗證結果，讓後續畫面也顯示差異。"""
+        self.reveals[-1]["local_verification"] = result
+
+    def handle_reveal_verification_error(self, error: str) -> None:
+        self.reveals[-1]["verification_error"] = error
+
+    @staticmethod
+    def _format_reveal(reveal: dict) -> str:
+        player = reveal.get("player", reveal.get("player_id"))
+        server = reveal.get("verdict")
+        result = reveal.get("local_verification")
+        if result is not None:
+            local = result["local_verdict"]
+            bad_turns = result["local_bad_turns"]
+            detail = f"，不符回合 {bad_turns}" if bad_turns else ""
+            if result["commit_consistent"] is False:
+                detail += "，廣播承諾與本地承諾不同"
+            agreement = "一致" if result["consistent"] else "不一致"
+            return f"{player}（伺服器：{server}；本地：{local}{detail}；{agreement}）"
+        error = reveal.get("verification_error", "尚未驗證")
+        return f"{player}（伺服器：{server}；本地驗證失敗：{error}）"
+
     @staticmethod
     def _format_results(results: list[dict]) -> str:
         return ", ".join(
@@ -333,7 +384,7 @@ class ClientDisplay:
             lines.append("取消資格：" + ", ".join(self.disqualified))
         if self.reveals:
             lines.append("揭示判定：" + "; ".join(
-                f"{r.get('player')}={r.get('verdict')}" for r in self.reveals
+                self._format_reveal(r) for r in self.reveals
             ))
         if self.ranking:
             lines.append("最終名次：" + "; ".join(
@@ -524,6 +575,7 @@ async def run(args) -> None:
                 launch_prompt("COMMIT", None, prompt_secret(deadline))
             elif kind == "COMMITS":
                 stop_prompt()
+                session.handle_commits(msg)
             elif kind == "PING":
                 await send(pong(msg["nonce"]) if "nonce" in msg else pong())
             elif kind == "TURN":
@@ -546,6 +598,7 @@ async def run(args) -> None:
             elif kind == "TURN_RESULT":
                 if prompt_turn == msg.get("turn_id"):
                     stop_prompt()
+                session.handle_turn_result(msg)
                 display.handle(msg)
                 print(display.render())
             elif kind == "CHAT":
@@ -563,10 +616,10 @@ async def run(args) -> None:
                 display.handle(msg)
                 try:
                     result = session.verify_revealed(msg)
-                    if result is not None:
-                        print(f"本地揭示驗證：{result['local_verdict']}（與伺服器一致：{result['consistent']}）")
+                    display.handle_reveal_verification(result)
                 except ValueError as exc:
-                    print(f"本地揭示驗證失敗：{exc}")
+                    display.handle_reveal_verification_error(str(exc))
+                print("揭示判定：" + display._format_reveal(display.reveals[-1]))
             elif kind in {"LOBBY", "GAME_OVER", "ERROR"}:
                 if kind in {"LOBBY", "GAME_OVER"} or msg.get("fatal"):
                     stop_prompt()

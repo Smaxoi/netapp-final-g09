@@ -1,13 +1,16 @@
 """人類 client 在等待終端輸入時仍須處理網路事件。"""
 
 import asyncio
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from bcproto.client import session as client_session
+from bcproto.rules import make_commit
 from bcproto.wire import encode
 
 
@@ -118,6 +121,26 @@ class ClientLiveInputTests(unittest.IsolatedAsyncioTestCase):
         await self.input.queue.put("1234")
         await asyncio.sleep(0.01)
         self.assertFalse(any(msg["type"] == "GUESS" for msg in self.writer.messages))
+
+    async def test_received_commits_and_results_feed_reveal_verification(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            await self.start_game()
+            salt = "ab" * 16
+            await self.reader.send({"type": "COMMITS", "commits": {
+                "p2": make_commit("1234", salt),
+            }})
+            await self.reader.send({"type": "TURN_RESULT", "turn_id": 1,
+                                    "guess": "1234", "results": [
+                                        {"player": "p2", "a": 0, "b": 0},
+                                    ]})
+            await self.reader.send({"type": "REVEALED", "player": "p2",
+                                    "secret": "1234", "salt": salt,
+                                    "verdict": "OK", "bad_turns": []})
+            await self.reader.send({"type": "PING", "nonce": "done"})
+            await self.wait_for_type("PONG")
+        self.assertIn("p2（伺服器：OK；本地：INCONSISTENT，不符回合 [1]；不一致）",
+                      output.getvalue())
 
 
 if __name__ == "__main__":
