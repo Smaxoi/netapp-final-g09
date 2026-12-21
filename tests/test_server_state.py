@@ -65,7 +65,7 @@ def make_server(**overrides):
 def add_player(srv, name, kind="human", status="ALIVE", conn=None):
     pid = f"p{srv.next_id}"
     srv.next_id += 1
-    player = Player(pid, name, "G09", kind, conn if conn is not None else FakeConn())
+    player = Player(pid, name, "G07", kind, conn if conn is not None else FakeConn())
     player.status = status
     srv.players[pid] = player
     return player
@@ -97,7 +97,7 @@ def test_initial_state_matches_contract():
 
 
 def test_player_starts_with_all_5040_candidates():
-    p = Player("p1", "彭明山", "G09", "human", FakeConn())
+    p = Player("p1", "彭明山", "G07", "human", FakeConn())
     assert p.commit is None and p.reveal is None
     assert p.status == "LOBBY" and p.out_turn is None
     assert p.records == []
@@ -108,8 +108,8 @@ def test_player_starts_with_all_5040_candidates():
 
 def test_each_player_owns_a_separate_candidate_list():
     """候選集合是逐玩家刪減的，不能共用同一個 list。"""
-    a = Player("p1", "甲", "G09", "human", FakeConn())
-    b = Player("p2", "乙", "G09", "ai", FakeConn())
+    a = Player("p1", "甲", "G07", "human", FakeConn())
+    b = Player("p2", "乙", "G07", "ai", FakeConn())
     a.cands.remove("0123")
     assert len(a.cands) == 5039
     assert len(b.cands) == 5040

@@ -35,8 +35,8 @@ class WindowsRedirectEncodingTests(unittest.IsolatedAsyncioTestCase):
             args = argparse.Namespace(
                 host="127.0.0.1",
                 port=unused_port,
-                name="G09-Human",
-                team="G09",
+                name="G07-Human",
+                team="G07",
                 client_log_dir=tmpdir,
             )
             with patch.object(sys, "stdout", fake_stdout):
@@ -83,8 +83,8 @@ class WindowsRedirectEncodingTests(unittest.IsolatedAsyncioTestCase):
             args = argparse.Namespace(
                 host="127.0.0.1",
                 port=port,
-                name="G09-Human",
-                team="G09",
+                name="G07-Human",
+                team="G07",
                 client_log_dir=tmpdir,
             )
             async with server:

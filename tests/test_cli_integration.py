@@ -53,7 +53,7 @@ class CLIIntegrationTests(unittest.IsolatedAsyncioTestCase):
                     return msg, raw
 
                 name, text, nonce = "唐偉捷😀", "中文聊天🙂", "測試🔔"
-                writer.write(encode(hello(name, "G09", "human")))
+                writer.write(encode(hello(name, "G07", "human")))
                 await writer.drain()
                 welcome, _ = await receive()
                 lobby, raw_lobby = await receive()

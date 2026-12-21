@@ -20,7 +20,7 @@ SALT = "2eb6594c74b9b9d71e2d9b5bd14300df"
 COMMIT = "6b05c8fe4113aa24833fcbd089d33f0fe48ff68eb0a7d7fff87319a394338721"
 PLAYERS = [
     {"id": "p1", "name": "G03-AI", "team": "G03", "kind": "ai"},
-    {"id": "p2", "name": "阿明", "team": "G09", "kind": "human"},
+    {"id": "p2", "name": "阿明", "team": "G07", "kind": "human"},
 ]
 RULES = {"guess_timeout": 30, "feedback_timeout": 30.5, "commit_timeout": 30,
          "reveal_timeout": 15, "max_turns": 120, "max_skips": 3}
@@ -75,7 +75,7 @@ class ClientMessageTests(unittest.TestCase):
         self.assertEqual(len(CLIENT_TYPES), 9)
 
     def test_optional_strings_and_nonce_preserved_exactly(self):
-        self.assertNotIn("software", hello("阿明", "G09", "human"))
+        self.assertNotIn("software", hello("阿明", "G07", "human"))
         self.assertEqual(pong(), {"type": "PONG"})
         for nonce in ["", "中文", "case-Sensitive\nnonce"]:
             self.assertEqual(pong(nonce), {"type": "PONG", "nonce": nonce})
@@ -84,7 +84,7 @@ class ClientMessageTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, "BAD_FIELD")
 
     def test_missing_required_client_fields(self):
-        for msg in [hello("a", "G09", "ai"), commit(COMMIT), guess(1, SECRET),
+        for msg in [hello("a", "G07", "ai"), commit(COMMIT), guess(1, SECRET),
                     feedback(1, 0, 0), reveal(SECRET, SALT), build_client_message("CHAT", text="a")]:
             for key in set(msg) - {"type"}:
                 broken = {k: v for k, v in msg.items() if k != key}
@@ -109,7 +109,7 @@ class ClientMessageTests(unittest.TestCase):
             self.assertEqual(check_client_fields(msg), "BAD_FIELD")
 
     def test_hello_type_then_version_then_value(self):
-        msg = {"type": "HELLO", "protocol": "BC/2.0", "name": "", "team": "G09", "kind": "ai"}
+        msg = {"type": "HELLO", "protocol": "BC/2.0", "name": "", "team": "G07", "kind": "ai"}
         self.assertEqual(validate_client_message(msg), "VERSION_UNSUPPORTED")
         msg["kind"] = True
         self.assertEqual(validate_client_message(msg), "BAD_FIELD")
@@ -136,8 +136,8 @@ class ClientMessageTests(unittest.TestCase):
             (lambda: guess(True, SECRET), "BAD_FIELD"),
             (lambda: guess(1, "１２３４"), "INVALID_VALUE"),
             (lambda: feedback(1, 3, 1), "INVALID_VALUE"),
-            (lambda: hello("a\u200b", "G09", "human"), "INVALID_VALUE"),
-            (lambda: hello("a", "G09\n", "ai"), "INVALID_VALUE"),
+            (lambda: hello("a\u200b", "G07", "human"), "INVALID_VALUE"),
+            (lambda: hello("a", "G07\n", "ai"), "INVALID_VALUE"),
             (lambda: build_client_message("CHAT", text="x" * 201), "INVALID_VALUE"),
             (lambda: build_client_message("CHAT", text="a\n"), "INVALID_VALUE"),
         ]:

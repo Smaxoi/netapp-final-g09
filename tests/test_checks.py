@@ -52,7 +52,7 @@ class CheckOrderTests(unittest.TestCase):
         self.assertEqual(self.check(msg), "VERSION_UNSUPPORTED")
         msg["protocol"] = "BC/1.999"
         self.assertEqual(self.check(msg), "INVALID_VALUE")
-        msg["team"] = "G09"
+        msg["team"] = "G07"
         self.assertEqual(self.check(msg), "GAME_IN_PROGRESS")
         self.server.phase = "LOBBY"
         self.assertEqual(self.check(msg), "ROOM_FULL")
@@ -64,14 +64,14 @@ class CheckOrderTests(unittest.TestCase):
     def test_hello_optional_software_type_is_checked_first(self):
         self.server.phase = "LOBBY"
         msg = {"type": "HELLO", "protocol": "BC/2.0", "name": "new",
-               "team": "G09", "kind": "ai", "software": None}
+               "team": "G07", "kind": "ai", "software": None}
         self.assertEqual(self.check(msg), "BAD_FIELD")
 
     def test_hello_names_are_case_sensitive_and_not_normalized(self):
         self.server.phase = "LOBBY"
         for name in ["ONE", "é"]:
             self.p1.name = "one" if name == "ONE" else "e\u0301"
-            msg = {"type": "HELLO", "protocol": "BC/1.0", "name": name, "team": "G09", "kind": "human"}
+            msg = {"type": "HELLO", "protocol": "BC/1.0", "name": name, "team": "G07", "kind": "human"}
             self.assertIsNone(self.check(msg))
 
     def test_commit_order_fields_phase_duplicate_value(self):

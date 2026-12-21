@@ -134,7 +134,7 @@ async def join(srv, client):
     srv.conns.add(client.conn)
     srv.dispatch(client.conn, {
         "type": "HELLO", "protocol": "BC/1.0",
-        "name": client.name, "team": "G09", "kind": "ai",
+        "name": client.name, "team": "G07", "kind": "ai",
     })
     assert await until(lambda: client.conn.has("WELCOME")), "沒收到 WELCOME"
 
@@ -497,7 +497,7 @@ def _bare_server(log_dir, **kw):
 
 def _add(srv, pid, name="甲"):
     conn = FakeConn()
-    player = Player(pid, name, "G09", "ai", conn)
+    player = Player(pid, name, "G07", "ai", conn)
     conn.player = player
     srv.players[pid] = player
     player.status = "ALIVE"
