@@ -403,6 +403,49 @@ def test_new_game_id_matches_the_field_format():
     assert all(valid_game_id(value) for value in ids)
 
 
+# ----------------------------------------------------------------------
+# B18：監聽埠不可被第二隻 server 搶走（§5.3-7）
+# ----------------------------------------------------------------------
+
+def test_reuse_address_is_off_on_windows():
+    """`SO_REUSEADDR` 在 POSIX 是放寬 TIME_WAIT，在 Windows 是「搶走使用中的
+    埠」。語意不同，所以只能在 POSIX 設。"""
+    from bcproto.server.game import REUSE_ADDRESS
+    assert REUSE_ADDRESS is (os.name == "posix" and sys.platform != "cygwin")
+
+
+def test_second_server_cannot_steal_a_listening_port():
+    """同一個埠已經有人在聽的時候，第二次 bind **必須失敗**。
+
+    三種作業系統都該是這個行為。2026/12/21 的寢室互通測試踩到過：當時
+    `serve()` 一律傳 `reuse_address=True`，Windows 讓第二隻 server 靜悄悄
+    地綁上同一個埠，兩隻同時在聽、玩家散落在兩邊，而且誰都不報錯。
+    """
+    from bcproto.server.game import REUSE_ADDRESS
+
+    async def scenario():
+        first = await asyncio.start_server(
+            lambda r, w: None, "127.0.0.1", 0, reuse_address=REUSE_ADDRESS)
+        port = first.sockets[0].getsockname()[1]
+        try:
+            try:
+                second = await asyncio.start_server(
+                    lambda r, w: None, "127.0.0.1", port,
+                    reuse_address=REUSE_ADDRESS)
+            except OSError:
+                return                           # 正確：被擋下來了
+            second.close()
+            await second.wait_closed()
+            raise AssertionError(
+                f"第二隻 server 綁上了已經在聽的埠 {port}；"
+                "reuse_address 在這個平台不該開啟")
+        finally:
+            first.close()
+            await first.wait_closed()
+
+    asyncio.run(scenario())
+
+
 if __name__ == "__main__":
     passed = failed = 0
     for name, func in sorted(globals().items()):
