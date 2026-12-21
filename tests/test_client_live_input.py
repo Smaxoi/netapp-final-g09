@@ -14,6 +14,33 @@ from bcproto.rules import make_commit
 from bcproto.wire import encode
 
 
+class GameRulesTests(unittest.TestCase):
+    def test_required_rules_and_values(self):
+        valid = {"commit_timeout": 30, "guess_timeout": 60, "feedback_timeout": 60,
+                 "reveal_timeout": 15, "max_turns": 120, "max_skips": 3}
+        client_session._validate_game_rules({"rules": valid})
+        for field in valid:
+            with self.subTest(missing=field):
+                incomplete = dict(valid)
+                del incomplete[field]
+                with self.assertRaisesRegex(ValueError, f"缺少 {field}"):
+                    client_session._validate_game_rules({"rules": incomplete})
+        for field in ("commit_timeout", "guess_timeout", "feedback_timeout", "reveal_timeout"):
+            for value in (True, "30", None, 0, -1, float("inf"), float("nan"), 10**400):
+                with self.subTest(field=field, value=value):
+                    with self.assertRaisesRegex(ValueError, field):
+                        client_session._validate_game_rules({"rules": {**valid, field: value}})
+        for field in ("max_turns", "max_skips"):
+            for value in (True, 0, -1, 1.5, "3"):
+                with self.subTest(field=field, value=value):
+                    with self.assertRaisesRegex(ValueError, field):
+                        client_session._validate_game_rules({"rules": {**valid, field: value}})
+        for rules in (None, [], "bad"):
+            with self.subTest(rules=rules):
+                with self.assertRaisesRegex(ValueError, "rules 必須是物件"):
+                    client_session._validate_game_rules({"rules": rules})
+
+
 class FakeReader:
     def __init__(self):
         self.lines = asyncio.Queue()
@@ -28,6 +55,7 @@ class FakeReader:
 class FakeWriter:
     def __init__(self):
         self.messages = []
+        self.closed = False
 
     def write(self, data):
         self.messages.append(json.loads(data))
@@ -36,7 +64,7 @@ class FakeWriter:
         pass
 
     def close(self):
-        pass
+        self.closed = True
 
     async def wait_closed(self):
         pass
@@ -86,9 +114,32 @@ class ClientLiveInputTests(unittest.IsolatedAsyncioTestCase):
     async def start_game(self, guess_timeout=1):
         await self.reader.send({"type": "GAME_START", "rules": {
             "commit_timeout": 1, "guess_timeout": guess_timeout,
-            "feedback_timeout": 1}, "order": ["p1", "p2"]})
+            "feedback_timeout": 1, "reveal_timeout": 1,
+            "max_turns": 120, "max_skips": 3}, "order": ["p1", "p2"]})
         await self.input.queue.put("0427")
         await self.wait_for_type("COMMIT")
+
+    async def test_missing_commit_timeout_reports_protocol_error_and_closes(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            await self.reader.send({"type": "GAME_START", "order": ["p1", "p2"],
+                                    "rules": {"guess_timeout": 60, "feedback_timeout": 60}})
+            await asyncio.wait_for(self.task, 1)
+        self.assertIn("伺服器協定錯誤：GAME_START.rules 缺少 commit_timeout", output.getvalue())
+        self.assertTrue(self.writer.closed)
+        self.assertFalse(any(msg["type"] == "COMMIT" for msg in self.writer.messages))
+
+    async def test_invalid_timeout_reports_protocol_error_and_closes(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            await self.reader.send({"type": "GAME_START", "order": ["p1", "p2"],
+                                    "rules": {"commit_timeout": 30, "guess_timeout": True,
+                                              "feedback_timeout": 60, "reveal_timeout": 15,
+                                              "max_turns": 120, "max_skips": 3}})
+            await asyncio.wait_for(self.task, 1)
+        self.assertIn("GAME_START.rules.guess_timeout 必須是大於 0 的有限數字", output.getvalue())
+        self.assertTrue(self.writer.closed)
+        self.assertFalse(any(msg["type"] == "COMMIT" for msg in self.writer.messages))
 
     async def test_ping_is_answered_while_guess_input_is_pending(self):
         await self.start_game()

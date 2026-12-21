@@ -59,9 +59,13 @@ class WindowsRedirectEncodingTests(unittest.IsolatedAsyncioTestCase):
                 # 客戶端依伺服器給的時限倒數，不自行填預設值，所以這裡要送齊。
                 writer.write(
                     b'{"type": "GAME_START", "game_id": "g-win", '
+<<<<<<< HEAD
+                    b'"players": ["p1", "p2"], "order": ["p1", "p2"], '
+=======
                     b'"players": [{"id": "p1", "name": "P1", "team": "T1", "kind": "human"}, '
                     b'{"id": "p2", "name": "P2", "team": "T2", "kind": "ai"}], '
                     b'"order": ["p1", "p2"], '
+>>>>>>> 9af6dd46222c849369ebd4d70e25d9320ec9ba5f
                     b'"rules": {"guess_timeout": 60, "feedback_timeout": 60, '
                     b'"commit_timeout": 30, "reveal_timeout": 15, '
                     b'"max_turns": 120, "max_skips": 3}}\n'

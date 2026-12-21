@@ -20,6 +20,7 @@ def _make_stdout_encoding_safe() -> None:
 try:
     from bcproto.wire import MAX_LINE, decode_line, encode
     from bcproto.ai.stratagy import choose_guess
+    from bcproto.client.logging import ClientJSONLLogger
     from bcproto.rules import ALL_NUMBERS, filter_candidates, make_commit, score
     from bcproto.messages import (
         commit as build_commit,
@@ -32,6 +33,7 @@ try:
 except ImportError:
     from wire import MAX_LINE, decode_line, encode
     from stratagy import choose_guess
+    from client.logging import ClientJSONLLogger
     from rules import ALL_NUMBERS, filter_candidates, make_commit, score
     from messages import (
         commit as build_commit,
@@ -43,12 +45,15 @@ except ImportError:
     )
 
 class AIAgent:
+
     def __init__(self, host: str, port: int, name: str = "G07-AI", team: str = "G07", quiet: bool = False):
         self.host = host
         self.port = port
         self.name = name
         self.team = team
         self.quiet = quiet
+        self.client_log_dir = client_log_dir
+        self.logger: ClientJSONLLogger | None = None
         self.writer: asyncio.StreamWriter | None = None
         # C2: 紀錄server指派的player_id
         self.player_id: str | None = None
@@ -66,6 +71,8 @@ class AIAgent:
         raw_bytes = encode(msg)
         self.writer.write(raw_bytes)
         await self.writer.drain()
+        if self.logger is not None:
+            self.logger.log("send", msg)
 
     async def send_hello(self):
         """C2 核心動作：發送 HELLO 握手註冊封包"""
@@ -242,6 +249,15 @@ class AIAgent:
                 print(f"[C1 接收] 收到未處理類型: {mtype} | 內容: {msg}")
 
     async def run(self):
+        """建立本次連線的日誌，結束時關閉。"""
+        with ClientJSONLLogger(self.client_log_dir, prefix="ai-") as logger:
+            self.logger = logger
+            try:
+                await self._run_connection()
+            finally:
+                self.logger = None
+
+    async def _run_connection(self):
         """C1～C9：連線、收包分派，並自動跑完一局。"""
         _make_stdout_encoding_safe()
         print(f"[C1] 嘗試連線至 {self.host}:{self.port} ...")
@@ -268,11 +284,13 @@ class AIAgent:
                 # 用A2(decode_line)解析收到的訊息
                 msg, err = decode_line(line)
                 if err:
+                    self.logger.log_raw("recv", line.decode("utf-8", errors="replace"))
                     print(f"[C1 警告] 收到無法解析的訊息，錯誤碼: {err}")
                     continue
                 if msg is None:
                     # 忽略空行
                     continue
+                self.logger.log("recv", msg)
                 # 把dict丟給dispatch
                 await self.dispatch(msg)
         except asyncio.CancelledError:
@@ -280,8 +298,11 @@ class AIAgent:
         except ValueError as e:
             print(f"[C1 警告] 收到超長訊息，連線關閉：{e}")
         finally:
-            writer.close()
-            await writer.wait_closed()
+            try:
+                writer.close()
+                await writer.wait_closed()
+            finally:
+                self.writer = None
             print("[C1] 連線已安全關閉")
 
 

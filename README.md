@@ -173,10 +173,10 @@ python bc.py ai --host 127.0.0.1 --port 5040 --name G07-AI --team G07 --quiet
 | `--port` | `5040` | TCP 埠號 |
 | `--name` | 必填 | 玩家名稱，1–20 字，同局不可重複 |
 | `--team` | `G00` | 組別代碼，例如 `G07` |
-| `--client-log-dir` | `client-logs` | （僅 `client`）人類客戶端日誌目錄 |
+| `--client-log-dir` | `client-logs` | 人類及 AI 客戶端日誌目錄 |
 | `--quiet` | — | （僅 `ai`）減少輸出 |
 
-`ai` 尚未提供日誌目錄介面，因此不接受 `--client-log-dir`，避免參數被靜默忽略。
+每次 AI 連線都會建立獨立的 `ai-*.jsonl` 日誌，記錄傳送和接收的協定訊息；`--quiet` 不影響日誌。
 
 > 12/22 跨組對玩時，玩家名稱須以組別代碼開頭：`G07-AI`、`G07-小明`。
 

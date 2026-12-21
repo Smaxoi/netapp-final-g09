@@ -3,17 +3,16 @@
 from __future__ import annotations
 
 import asyncio
+import math
 import secrets
-import json
-import os
 import time
-import uuid
 
 from ..messages import build_client_message, commit, feedback, guess as build_guess, reveal
 from ..rules import ALL_NUMBERS, filter_candidates, make_commit, score, verify_reveal
-from ..validators import valid_feedback, valid_hex32, valid_hex64, valid_number
+from ..validators import is_int, valid_feedback, valid_hex32, valid_hex64, valid_number, valid_timeout
 from ..wire import MAX_LINE, decode_line, encode
 from .ui import AsyncInput, parse_feedback_input, parse_secret_input
+from .logging import ClientJSONLLogger
 from ..messages import hello, pong
 
 
@@ -27,39 +26,26 @@ def _make_stdout_encoding_safe() -> None:
         pass
 
 
-class ClientJSONLLogger:
-    """C16：寫入 client 專用目錄的 JSON Lines 日誌。"""
-
-    def __init__(self, log_dir: str = "client-logs", peer: str = "server"):
-        self.log_dir = os.fspath(log_dir)
-        if os.path.abspath(self.log_dir) == os.path.abspath("logs"):
-            raise ValueError("客戶端日誌不得寫入 server 的 logs 目錄")
-        self.peer = peer
-        os.makedirs(self.log_dir, exist_ok=True)
-        stamp = time.strftime("%Y%m%d-%H%M%S")
-        self.path = os.path.join(self.log_dir, f"{stamp}-{uuid.uuid4().hex[:12]}.jsonl")
-        self.file = open(self.path, "w", encoding="utf-8")
-
-    def log(self, direction: str, msg: dict, peer: str | None = None) -> None:
-        if direction not in {"send", "recv"}:
-            raise ValueError("direction 必須是 send 或 recv")
-        record = {"ts": round(time.time(), 3), "dir": direction,
-                  "peer": peer or self.peer, "msg": msg}
-        self.file.write(json.dumps(record, ensure_ascii=False) + "\n")
-        self.file.flush()
-
-    def log_raw(self, direction: str, text: str, peer: str | None = None) -> None:
-        self.log(direction, {"raw": text}, peer)
-
-    def close(self) -> None:
-        if not self.file.closed:
-            self.file.close()
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_):
-        self.close()
+def _validate_game_rules(msg: dict) -> None:
+    """確認 GAME_START 的規則完整且可用於計時。"""
+    rules = msg.get("rules")
+    if not isinstance(rules, dict):
+        raise ValueError("GAME_START.rules 必須是物件")
+    for field in ("commit_timeout", "guess_timeout", "feedback_timeout", "reveal_timeout"):
+        if field not in rules:
+            raise ValueError(f"GAME_START.rules 缺少 {field}")
+        value = rules[field]
+        try:
+            usable = valid_timeout(value) and math.isfinite(float(value))
+        except OverflowError:
+            usable = False
+        if not usable:
+            raise ValueError(f"GAME_START.rules.{field} 必須是大於 0 的有限數字")
+    for field in ("max_turns", "max_skips"):
+        if field not in rules:
+            raise ValueError(f"GAME_START.rules 缺少 {field}")
+        if not is_int(rules[field]) or rules[field] < 1:
+            raise ValueError(f"GAME_START.rules.{field} 必須是大於 0 的整數")
 
 
 class ClientSession:
@@ -626,6 +612,11 @@ async def run(args) -> None:
                 display.handle(msg)
             elif kind == "GAME_START":
                 stop_prompt()
+                try:
+                    _validate_game_rules(msg)
+                except ValueError as exc:
+                    print(f"伺服器協定錯誤：{exc}；連線已結束。")
+                    break
                 display.handle(msg)
                 player_id = session.player_id
                 session = ClientSession()
