@@ -122,6 +122,26 @@ class ClientLiveInputTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.sleep(0.01)
         self.assertFalse(any(msg["type"] == "GUESS" for msg in self.writer.messages))
 
+    async def test_feedback_prompt_shows_secret_and_modified_confirmation(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            await self.start_game()
+            await self.reader.send({"type": "GUESS_MADE", "turn_id": 1,
+                                    "guesser": "p2", "guess": "1234", "responders": ["p1"]})
+
+            async def wait_for_text(text):
+                while text not in output.getvalue():
+                    await asyncio.sleep(0.001)
+
+            await asyncio.wait_for(wait_for_text("預填回報 0A2B"), 1)
+            await self.input.queue.put("0 0")
+            await asyncio.wait_for(wait_for_text("修改回報 0A0B"), 1)
+            await self.input.queue.put("y")
+            await self.wait_for_type("FEEDBACK")
+        self.assertIn("自己的秘密 0427，對方喊數 1234，預填回報 0A2B", output.getvalue())
+        self.assertIn("自己的秘密 0427，對方喊數 1234，修改回報 0A0B", output.getvalue())
+        self.assertIn({"type": "FEEDBACK", "turn_id": 1, "a": 0, "b": 0}, self.writer.messages)
+
     async def test_received_commits_and_results_feed_reveal_verification(self):
         output = io.StringIO()
         with redirect_stdout(output):

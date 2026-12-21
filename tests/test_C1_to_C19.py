@@ -19,7 +19,7 @@ from bcproto.client.session import ClientDisplay, ClientSession
 from bcproto.client.ui import AsyncInput, parse_feedback_input, parse_secret_input
 from bcproto.rules import ALL_NUMBERS, make_commit
 
-from tests.test_100 import run_experiment
+from tests.test_100 import print_progress, run_experiment
 
 
 class C10ToC19Tests(unittest.IsolatedAsyncioTestCase):
@@ -104,7 +104,7 @@ class C10ToC19Tests(unittest.IsolatedAsyncioTestCase):
             self.assertIn('"dir": "send"', path.read_text(encoding="utf-8"))
 
     def test_c17_one_hundred_game_experiment_statistics(self):
-        stats = run_experiment(games=100)
+        stats = run_experiment(games=100, progress=print_progress)
         self.assertEqual(stats["completed"], 100)
         self.assertEqual(stats["timeouts"], 0)
         self.assertEqual(len(stats["turns"]), 100)

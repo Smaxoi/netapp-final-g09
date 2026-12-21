@@ -28,13 +28,13 @@ SEED = 20261222
 _CACHED_STATS: dict | None = None
 
 
-def run_experiment(games: int = GAMES, seed: int = SEED) -> dict:
-    """執行 deterministic 的雙 AI 實驗並回傳統計資料。"""
+def run_experiment(games: int = GAMES, seed: int = SEED, *, progress=None) -> dict:
+    """執行 deterministic 的雙 AI 實驗，完成每局時可透過 progress 回報進度。"""
     rng = random.Random(seed)
     turns: list[int] = []
     winners: list[int | None] = []
 
-    for _ in range(games):
+    for game in range(games):
         secrets = rng.sample(ALL_NUMBERS, 2)
         candidates = [
             {"p2": list(ALL_NUMBERS)},
@@ -58,6 +58,8 @@ def run_experiment(games: int = GAMES, seed: int = SEED) -> dict:
         else:
             turns.append(MAX_TURNS)
         winners.append(winner)
+        if progress is not None:
+            progress(game + 1, games)
 
     mean = statistics.mean(turns)
     sd = statistics.stdev(turns) if len(turns) > 1 else 0.0
@@ -73,6 +75,12 @@ def run_experiment(games: int = GAMES, seed: int = SEED) -> dict:
         "ci95_turns": (mean - margin, mean + margin),
         "histogram": Counter(turns),
     }
+
+
+def print_progress(completed: int, total: int) -> None:
+    """定期顯示模擬進度，讓執行較久的測試有回饋。"""
+    if completed == 1 or completed % 10 == 0 or completed == total:
+        print(f"\n100 局模擬進度：{completed}/{total} 局", file=sys.stderr, flush=True)
 
 
 def print_report(stats: dict) -> None:
@@ -100,7 +108,7 @@ def print_report(stats: dict) -> None:
 class HundredGameExperimentTests(unittest.TestCase):
     def test_one_hundred_games_finish_with_statistics(self):
         global _CACHED_STATS
-        stats = _CACHED_STATS or run_experiment()
+        stats = _CACHED_STATS or run_experiment(progress=print_progress)
         self.assertEqual(stats["games"], 100)
         self.assertEqual(stats["completed"], 100)
         self.assertEqual(stats["timeouts"], 0)
@@ -111,7 +119,7 @@ class HundredGameExperimentTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    _CACHED_STATS = run_experiment()
+    _CACHED_STATS = run_experiment(progress=print_progress)
     report = _CACHED_STATS
     print_report(report)
     unittest.TextTestRunner(verbosity=2).run(

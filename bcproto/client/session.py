@@ -495,7 +495,8 @@ async def run(args) -> None:
 
     async def prompt_feedback(turn_id: int, guessed_value: str, deadline: float) -> None:
         draft = session.prepare_feedback(turn_id, guessed_value)
-        print(f"回合 {turn_id}，對方喊數 {guessed_value}，預填回報 {draft['a']}A{draft['b']}B")
+        print(f"回合 {turn_id}，自己的秘密 {session.secret}，對方喊數 {guessed_value}，"
+              f"預填回報 {draft['a']}A{draft['b']}B")
         try:
             while current_prompt("FEEDBACK", turn_id, deadline):
                 line = await prompt_line(deadline)
@@ -510,7 +511,8 @@ async def run(args) -> None:
                     a, b = parse_feedback_input(answer)
                     changed = (a, b) != (draft["a"], draft["b"])
                     if changed:
-                        print(f"回合 {turn_id}，對方喊數 {guessed_value}，預填回報 {a}A{b}B")
+                        print(f"回合 {turn_id}，自己的秘密 {session.secret}，對方喊數 {guessed_value}，"
+                              f"修改回報 {a}A{b}B；請輸入 y 確認")
                         confirmation = await prompt_line(deadline)
                         if confirmation is None:
                             continue
