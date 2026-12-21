@@ -54,10 +54,17 @@ class WindowsRedirectEncodingTests(unittest.IsolatedAsyncioTestCase):
             try:
                 await reader.readline()  # HELLO
                 writer.write(b'{"type": "WELCOME", "protocol": "BC/1.0", "player_id": "p1"}\n')
+                # GAME_START 必須合乎 BC/1.0：players 是物件陣列，rules 六個
+                # 欄位一個都不能少（見 bcproto/messages.py 的 _PLAYER 與 _RULES）。
+                # 客戶端依伺服器給的時限倒數，不自行填預設值，所以這裡要送齊。
                 writer.write(
                     b'{"type": "GAME_START", "game_id": "g-win", '
-                    b'"players": ["p1", "p2"], "order": ["p1", "p2"], '
-                    b'"rules": {"guess_timeout": 60, "feedback_timeout": 60}}\n'
+                    b'"players": [{"id": "p1", "name": "P1", "team": "T1", "kind": "human"}, '
+                    b'{"id": "p2", "name": "P2", "team": "T2", "kind": "ai"}], '
+                    b'"order": ["p1", "p2"], '
+                    b'"rules": {"guess_timeout": 60, "feedback_timeout": 60, '
+                    b'"commit_timeout": 30, "reveal_timeout": 15, '
+                    b'"max_turns": 120, "max_skips": 3}}\n'
                 )
                 await writer.drain()
                 await asyncio.wait_for(reader.readline(), timeout=2.0)  # COMMIT
