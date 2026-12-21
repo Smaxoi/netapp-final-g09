@@ -349,13 +349,15 @@ async def run(args) -> None:
     網路接收與終端輸入都以 async 方式進行；秘密與回報的實際計算交給
     :class:`ClientSession`，畫面狀態交給 :class:`ClientDisplay`。
     """
-    from .ui import confirm_feedback
     _make_stdout_encoding_safe()
 
     session = ClientSession()
     display = ClientDisplay()
     input_reader = AsyncInput()
     writer = None
+    prompt_task: asyncio.Task | None = None
+    prompt_kind: str | None = None
+    prompt_turn: int | None = None
 
     async def send(msg: dict) -> None:
         if writer is None:
@@ -377,6 +379,114 @@ async def run(args) -> None:
                     print(f"聊天訊息錯誤：{exc}")
             return None
         return line
+
+    def stop_prompt() -> None:
+        nonlocal prompt_task, prompt_kind, prompt_turn
+        if prompt_task is not None and not prompt_task.done():
+            prompt_task.cancel()
+        prompt_task = None
+        prompt_kind = None
+        prompt_turn = None
+
+    def start_prompt(kind: str, turn_id: int | None, task) -> None:
+        nonlocal prompt_task, prompt_kind, prompt_turn
+        stop_prompt()
+        prompt_kind, prompt_turn = kind, turn_id
+        prompt_task = asyncio.create_task(task)
+
+    def current_prompt(kind: str, turn_id: int | None, deadline: float) -> bool:
+        return (asyncio.current_task() is prompt_task
+                and prompt_kind == kind and prompt_turn == turn_id
+                and time.monotonic() < deadline and not display.closed)
+
+    async def prompt_line(deadline: float) -> str | None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise asyncio.TimeoutError
+        return await asyncio.wait_for(read_user_line(), remaining)
+
+    async def prompt_secret(deadline: float) -> None:
+        nonlocal session
+        try:
+            while current_prompt("COMMIT", None, deadline):
+                print("請輸入本局秘密（四位不重複數字）：", end="", flush=True)
+                line = await prompt_line(deadline)
+                if line is None:
+                    continue
+                try:
+                    secret = parse_secret_input(line)
+                except ValueError as exc:
+                    print(f"輸入錯誤：{exc}")
+                    continue
+                if current_prompt("COMMIT", None, deadline):
+                    await send(session.set_secret(secret))
+                return
+        except asyncio.TimeoutError:
+            print("承諾時間已到，停止等待輸入。")
+
+    async def prompt_guess(turn_id: int, deadline: float) -> None:
+        try:
+            while current_prompt("GUESS", turn_id, deadline):
+                print(f"第 {turn_id} 回合，請輸入喊數：", end="", flush=True)
+                line = await prompt_line(deadline)
+                if line is None:
+                    continue
+                try:
+                    value = parse_secret_input(line)
+                except ValueError as exc:
+                    print(f"輸入錯誤：{exc}")
+                    continue
+                if current_prompt("GUESS", turn_id, deadline):
+                    await send(build_guess(turn_id, value))
+                return
+        except asyncio.TimeoutError:
+            print(f"第 {turn_id} 回合喊數時間已到，停止等待輸入。")
+
+    async def prompt_feedback(turn_id: int, guessed_value: str, deadline: float) -> None:
+        draft = session.prepare_feedback(turn_id, guessed_value)
+        print(f"回合 {turn_id}，對方喊數 {guessed_value}，預填回報 {draft['a']}A{draft['b']}B")
+        try:
+            while current_prompt("FEEDBACK", turn_id, deadline):
+                line = await prompt_line(deadline)
+                if line is None:
+                    continue
+                answer = line.strip()
+                if not answer:
+                    if current_prompt("FEEDBACK", turn_id, deadline):
+                        await send(session.submit_feedback(turn_id))
+                    return
+                try:
+                    a, b = parse_feedback_input(answer)
+                    changed = (a, b) != (draft["a"], draft["b"])
+                    if changed:
+                        print(f"回合 {turn_id}，對方喊數 {guessed_value}，預填回報 {a}A{b}B")
+                        confirmation = await prompt_line(deadline)
+                        if confirmation is None:
+                            continue
+                        if confirmation.strip().lower() not in {"y", "yes", "是", "確認"}:
+                            print("已取消修改，請重新輸入；直接按 Enter 可採用預填值。")
+                            continue
+                    if current_prompt("FEEDBACK", turn_id, deadline):
+                        await send(session.submit_feedback(turn_id, a, b, confirmed=changed))
+                    return
+                except ValueError as exc:
+                    print(f"輸入錯誤：{exc}")
+        except asyncio.TimeoutError:
+            print(f"第 {turn_id} 回合回報時間已到，停止等待輸入。")
+
+    def prompt_failed(task: asyncio.Task) -> None:
+        if task.cancelled():
+            return
+        error = task.exception()
+        if error is not None:
+            display.connection_lost(error)
+            print(display.close_reason)
+            if writer is not None:
+                writer.close()
+
+    def launch_prompt(kind: str, turn_id: int | None, coroutine) -> None:
+        start_prompt(kind, turn_id, coroutine)
+        prompt_task.add_done_callback(prompt_failed)
 
     try:
         logger = ClientJSONLLogger(getattr(args, "client_log_dir", "client-logs"))
@@ -405,69 +515,37 @@ async def run(args) -> None:
                 session.handle_welcome(msg)
                 display.handle(msg)
             elif kind == "GAME_START":
+                stop_prompt()
                 display.handle(msg)
-                # 每局都重新設定秘密；輸入錯誤會留在提示迴圈，不會送出半成品。
                 player_id = session.player_id
                 session = ClientSession()
                 session.player_id = player_id
-                while True:
-                    print("請輸入本局秘密（四位不重複數字）：", end="", flush=True)
-                    try:
-                        line = await read_user_line()
-                        if line is None:
-                            continue
-                        secret = parse_secret_input(line)
-                        break
-                    except ValueError as exc:
-                        print(f"輸入錯誤：{exc}")
-                await send(session.set_secret(secret))
+                deadline = time.monotonic() + display.rules["commit_timeout"]
+                launch_prompt("COMMIT", None, prompt_secret(deadline))
+            elif kind == "COMMITS":
+                stop_prompt()
             elif kind == "PING":
                 await send(pong(msg["nonce"]) if "nonce" in msg else pong())
             elif kind == "TURN":
+                stop_prompt()
                 display.handle(msg)
                 if msg.get("guesser") != session.player_id:
                     continue
-                while True:
-                    print(f"第 {msg.get('turn_id')} 回合，請輸入喊數：", end="", flush=True)
-                    try:
-                        line = await read_user_line()
-                        if line is None:
-                            continue
-                        value = parse_secret_input(line)
-                        break
-                    except ValueError as exc:
-                        print(f"輸入錯誤：{exc}")
-                await send(build_guess(msg["turn_id"], value))
+                turn_id = msg["turn_id"]
+                deadline = time.monotonic() + display.rules["guess_timeout"]
+                launch_prompt("GUESS", turn_id, prompt_guess(turn_id, deadline))
             elif kind == "GUESS_MADE":
+                stop_prompt()
                 display.handle(msg)
                 if session.secret is None or session.player_id not in msg.get("responders", []):
                     continue
                 turn_id, guessed_value = msg["turn_id"], msg["guess"]
-                draft = session.prepare_feedback(turn_id, guessed_value)
-                print(f"回合 {turn_id}，對方喊數 {guessed_value}，預填回報 {draft['a']}A{draft['b']}B")
-                while True:
-                    line = await read_user_line()
-                    if line is None:
-                        continue
-                    answer = line.strip()
-                    if not answer:
-                        await send(session.submit_feedback(turn_id))
-                        break
-                    try:
-                        a, b = parse_feedback_input(answer)
-                        changed = (a, b) != (draft["a"], draft["b"])
-                        if changed:
-                            confirmed = await confirm_feedback(
-                                input_reader, turn_id, guessed_value, {"a": a, "b": b}
-                            )
-                            if not confirmed:
-                                print("已取消修改，請重新輸入；直接按 Enter 可採用預填值。")
-                                continue
-                        await send(session.submit_feedback(turn_id, a, b, confirmed=changed))
-                        break
-                    except ValueError as exc:
-                        print(f"輸入錯誤：{exc}")
+                deadline = time.monotonic() + display.rules["feedback_timeout"]
+                launch_prompt("FEEDBACK", turn_id,
+                              prompt_feedback(turn_id, guessed_value, deadline))
             elif kind == "TURN_RESULT":
+                if prompt_turn == msg.get("turn_id"):
+                    stop_prompt()
                 display.handle(msg)
                 print(display.render())
             elif kind == "CHAT":
@@ -475,6 +553,7 @@ async def run(args) -> None:
                 entry = display.chat[-1]
                 print(f"聊天｜{entry['from']}：{entry['text']}")
             elif kind == "REVEAL_REQUEST":
+                stop_prompt()
                 display.handle(msg)
                 try:
                     await send(session.reveal_message())
@@ -489,6 +568,8 @@ async def run(args) -> None:
                 except ValueError as exc:
                     print(f"本地揭示驗證失敗：{exc}")
             elif kind in {"LOBBY", "GAME_OVER", "ERROR"}:
+                if kind in {"LOBBY", "GAME_OVER"} or msg.get("fatal"):
+                    stop_prompt()
                 display.handle(msg)
                 print(display.render())
                 if kind == "ERROR" and msg.get("fatal"):
@@ -500,6 +581,7 @@ async def run(args) -> None:
         display.connection_lost(exc)
         print(display.close_reason)
     finally:
+        stop_prompt()
         if writer is not None:
             writer.close()
             wait_closed = getattr(writer, "wait_closed", None)
