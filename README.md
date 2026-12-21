@@ -377,7 +377,10 @@ Windows 背景啟動可使用 `tools/start_server.ps1 -Port 8000`；4 人到齊�
 
 | 工具 | 用途 | 範圍 |
 |---|---|---|
-| Claude、Claude Code | 協助遊戲引擎開發、除錯與測試 | 共用運算、五階段狀態機、回合循環、逾時、一致性檢查、揭示驗證、名次、日誌，以及 `tests/` 中相關測試程式 |
+| Claude、Claude Code | 協助遊戲引擎的開發、除錯與測試 | 共用運算（`bcproto/rules.py`）、`bcproto/server/game.py` 的五階段狀態機、回合循環、逾時、一致性檢查、揭示驗證、名次與日誌；`tests/test_rules.py`、`test_game_flow.py`、`test_server_state.py`、`test_server_bots.py` |
+| Claude、Claude Code | 協助撰寫實驗、排版與檢查工具 | `tools/c17_experiment.py`、`tools/c17_stats.py`、`tools/t1_vs_reference.py`、`tools/md2pdf.py`、`tools/check_error_order.py` |
+| Claude、Claude Code | 協助整理專案文件與設計報告 | `進度表.md`、`規範檢核表.md`、`任務依賴表.md`、`Server狀態契約.md`、`實作計畫.md`、README 的架構與測試章節；`報告草稿-彭明山.md`、`報告草稿-100局實驗.md`；`docs/evidence/` 中 C17、T1 與 §13 核對的說明 |
+| Claude、Claude Code | 協助逐款核對規範條文與程式 | §11.3、§12、§13 的逐款核對；據此修正 §12.2-3 的斷線移出、§11.3 的名次並列順序，並補上對應的回歸測試 |
 
 完整聲明另併入設計報告。
 
