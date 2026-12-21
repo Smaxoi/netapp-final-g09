@@ -113,8 +113,8 @@ class GameMixin:
 
         對象是**所有已完成 `HELLO` 且仍連線**的玩家，**包括已被猜中、棄權、
         被取消資格但仍在線上的人**——他們要看得到後續戰況與終局名次。
-        只有在承諾階段因未承諾而被移出本局的玩家（`status == "REMOVED"`）
-        不在其內。
+        只有在承諾階段被移出本局的玩家（`status == "REMOVED"`，未送承諾
+        或已斷線，見 §12.2-3）不在其內。
 
         這個判斷只寫在這裡一次，協定層不用自己重複一遍。
         """
@@ -316,11 +316,24 @@ class GameMixin:
 
         await self.wait_until(settled, self.a.commit_timeout)
 
-        # 沒送承諾的人：先告知再移出。§13 把「承諾逾時而被移出本局」
-        # 列在 `TIMEOUT` 底下且為致命，所以要送 ERROR 給當事人（不廣播）。
-        # 只改 status 不送的話，對方永遠不知道自己為何不在局裡。
+        # §12.2-3：「將未送出承諾**或已斷線者**移出本局」。兩款都要做。
+        #
+        # 「已斷線」這一款容易漏掉，因為它跟承諾無關：送出合法 COMMIT 之後
+        # 才斷線的人，`p.commit` 不是 None，只檢查承諾是抓不到的。漏掉的
+        # 後果不是少送一則訊息，是**開局人數算錯**——兩人局裡一人承諾後
+        # 斷線，order 仍是 2，MIN_PLAYERS 檢查過關，於是照常發 COMMITS
+        # 開打，實際上只有一個人在場。規範要的是 ABORTED。
+        #
+        # 會這樣是因為上面的 settled() 把斷線者當成「已定案」好提早放行，
+        # 不必白等 commit_timeout 秒；但「不再等他」跟「把他移出」是兩回事，
+        # 前者做了，後者也得做。
+        #
+        # ERROR 只送給仍連線的人。§13 把「承諾逾時而被移出本局」列在
+        # `TIMEOUT` 底下且為致命，所以要送給當事人（不廣播）；只改 status
+        # 不送的話，對方永遠不知道自己為何不在局裡。已斷線的送不出去，
+        # 規範也只要求通知「仍連線者」。
         for p in players:
-            if p.commit is None:
+            if p.commit is None or self.gone(p.pid):
                 p.status = "REMOVED"    # 移出本局，之後連廣播都收不到
                 if p.conn is not None and not p.conn.closed:
                     p.conn.error(TIMEOUT)   # fatal，送完自動關連線

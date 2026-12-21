@@ -371,6 +371,74 @@ def test_commits_message_lists_every_player_still_in():
     asyncio.run(main())
 
 
+def test_player_who_commits_then_disconnects_is_removed_and_game_aborts():
+    """承諾後才斷線的人也要移出本局（§12.2-3）。
+
+    這條容易漏，因為漏掉時 `p.commit` 根本不是 None——只檢查承諾是抓不到的。
+    兩人局裡一人承諾後斷線，若不移出，`order` 仍是 2，人數檢查過關，於是
+    照常發 `COMMITS` 開打，實際上場上只剩一個人。規範要的是 ABORTED。
+    """
+    async def main():
+        with tempfile.TemporaryDirectory() as log_dir:
+            srv = Server(make_args(log_dir, players=2, commit_timeout=5))
+            task = asyncio.create_task(srv.run_game())
+            stays, leaves = Client("甲"), Client("乙")
+            await join(srv, stays)
+            await join(srv, leaves)
+            assert await until(lambda: stays.conn.has("GAME_START"))
+
+            # 兩個人都送了合法的承諾，所以 commit 欄位都有值。
+            for c in (stays, leaves):
+                srv.dispatch(srv.players[c.pid].conn, {"type": "COMMIT", "commit": c.commit})
+            assert await until(lambda: srv.players[leaves.pid].commit is not None)
+
+            leaves.conn.close()         # 承諾之後才斷線
+            srv.changed.set()
+            await asyncio.wait_for(task, 5)
+
+            over = stays.conn.last("GAME_OVER")
+            assert over["reason"] == "ABORTED", "承諾後斷線的人沒被移出，人數算多了"
+            assert over["turns"] == 0 and over["ranking"] == []
+            assert srv.players[leaves.pid].status == "REMOVED"
+            assert not stays.conn.has("COMMITS"), "人數不足卻發了 COMMITS"
+    asyncio.run(main())
+
+
+def test_commits_omits_a_player_who_disconnected_after_committing():
+    """三人局裡一人承諾後斷線：局照跑，但他不在 `order` 與 `commits` 裡。
+
+    §12.2-3 要求移出，§12.2-4 說剩下的人夠 2 位就繼續。被移出者不列名次，
+    所以 `COMMITS` 的兩個欄位都不該出現他。
+    """
+    async def main():
+        with tempfile.TemporaryDirectory() as log_dir:
+            srv = Server(make_args(log_dir, players=3, commit_timeout=5))
+            task = asyncio.create_task(srv.run_game())
+            a, b, gone = Client("甲"), Client("乙"), Client("丙")
+            for c in (a, b, gone):
+                await join(srv, c)
+            assert await until(lambda: a.conn.has("GAME_START"))
+
+            for c in (a, b, gone):
+                srv.dispatch(srv.players[c.pid].conn, {"type": "COMMIT", "commit": c.commit})
+            assert await until(lambda: srv.players[gone.pid].commit is not None)
+
+            gone.conn.close()
+            srv.changed.set()
+            assert await until(lambda: a.conn.has("COMMITS")), "兩個人還在，局應該繼續"
+
+            commits = a.conn.last("COMMITS")
+            status = srv.players[gone.pid].status
+            # 先收乾淨：斷言失敗時才不會被 tempdir 清不掉的
+            # PermissionError（Windows 上 server 還握著日誌檔）蓋過去。
+            await stop(srv, task)
+            assert gone.pid not in commits["order"]
+            assert gone.pid not in commits["commits"]
+            assert set(commits["order"]) == {a.pid, b.pid}
+            assert status == "REMOVED"
+    asyncio.run(main())
+
+
 # ---------------------------------------------------------------------------
 # 回合
 # ---------------------------------------------------------------------------
