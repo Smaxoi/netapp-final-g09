@@ -563,9 +563,21 @@ class GameMixin:
     # 終局訊息
     # ==================================================================
 
-    def broadcast_game_over(self, reason: str) -> None:
-        """名次由 `compute_ranking()` 算（§14.3 的標準競賽排名）。"""
-        rows = compute_ranking([(p.pid, p.status, p.out_turn) for p in self.joined_players()])
+    def broadcast_game_over(self, reason: str, order: list | None = None) -> None:
+        """名次由 `compute_ranking()` 算（§14.3 的標準競賽排名）。
+
+        **送進去的順序必須是輪轉順序，不能是加入順序。**§11.3 要求「名次
+        相同的玩家與取消資格的玩家，在 ranking 中各自依輪轉順序排列」，而
+        compute_ranking() 用的是穩定排序——同鍵者保持輸入順序，取消資格者
+        也照輸入順序接在最後。也就是說輸入順序直接決定並列者的輸出順序。
+
+        餵 joined_players()（也就是加入順序）進去，並列者就會照誰先連線排。
+        輪轉順序是洗過牌的，兩者幾乎一定不同，別組拿我們的日誌對名次會對
+        不起來。order 省略時才退回加入順序。
+        """
+        pids = order if order is not None else list(self.players)
+        players = [self.players[pid] for pid in pids if self.players[pid].joined]
+        rows = compute_ranking([(p.pid, p.status, p.out_turn) for p in players])
         self.broadcast({
             "type": "GAME_OVER",
             "game_id": self.game_id,
@@ -604,7 +616,7 @@ class GameMixin:
                 return
             reason = await self.play_phase(order)
             await self.end_phase(order)
-            self.broadcast_game_over(reason)
+            self.broadcast_game_over(reason, order)
         finally:
             self.phase = "OVER"
             self.games_played += 1

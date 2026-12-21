@@ -784,6 +784,44 @@ def test_game_stops_exactly_at_max_turns():
     asyncio.run(main())
 
 
+
+def test_ranking_orders_ties_by_rotation_not_by_join_order():
+    """§11.3：並列者與取消資格者在 `ranking` 中依**輪轉順序**排列。
+
+    `compute_ranking()` 用的是穩定排序，同鍵者保持輸入順序，取消資格者也
+    照輸入順序接在最後——所以**輸入順序直接決定並列者的輸出順序**。原本
+    餵進去的是 `joined_players()`，那是加入順序；輪轉順序是洗過牌的，兩者
+    幾乎一定不同，別組拿我們的日誌對名次就會對不起來。
+
+    這裡讓三人都撐到回合上限、終局都不揭示，於是全部 `NO_REVEAL` 轉 `DQ`、
+    `rank` 全為 null——沒有任何排序鍵能區分他們，剩下的就只有輸入順序。
+    洗牌若恰好等於加入順序，這一局分辨不出對錯，換一局再來。
+    """
+    async def main():
+        for _ in range(12):
+            with tempfile.TemporaryDirectory() as log_dir:
+                srv = Server(make_args(log_dir, players=3, max_turns=2, max_skips=99,
+                                       guess_timeout=0.02, reveal_timeout=0.02))
+                task = asyncio.create_task(srv.run_game())
+                cs = [Client("甲"), Client("乙"), Client("丙")]
+                for c in cs:
+                    await join(srv, c)
+                assert await until(lambda: cs[0].conn.has("GAME_START"))
+                for c in cs:
+                    srv.dispatch(srv.players[c.pid].conn,
+                                 {"type": "COMMIT", "commit": c.commit})
+                await asyncio.wait_for(task, 10)
+
+                order = cs[0].conn.last("COMMITS")["order"]
+                ranking = cs[0].conn.last("GAME_OVER")["ranking"]
+                assert all(r["status"] == "DQ" and r["rank"] is None for r in ranking)
+                assert [r["player"] for r in ranking] == order
+                if order != [c.pid for c in cs]:    # 洗牌有洗開，這一局才算數
+                    return
+        raise AssertionError("十二局都沒洗開，測不到加入順序與輪轉順序的差別")
+    asyncio.run(main())
+
+
 # ---------------------------------------------------------------------------
 # §11.3：名單欄位的排序，以及斷線的當回合判定
 # ---------------------------------------------------------------------------
