@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from html import escape
 import importlib.util
 import math
 import re
@@ -10,7 +11,7 @@ from pathlib import Path
 from reportlab.graphics import renderSVG
 from reportlab.graphics.shapes import Drawing, Line, Polygon, Rect, String
 from reportlab.lib import colors
-from reportlab.platypus import KeepTogether, Paragraph, Spacer
+from reportlab.platypus import KeepTogether, PageBreak, Paragraph, Spacer, Table, TableStyle
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +25,7 @@ GREEN = colors.HexColor("#eaf5ef")
 GOLD = colors.HexColor("#fcf3df")
 
 
-def label(drawing, x, y, text, *, size=13, bold=False, anchor="middle", color=INK):
+def label(drawing, x, y, text, *, size=14, bold=False, anchor="middle", color=INK):
     drawing.add(String(x, y, text, fontName="CJKb" if bold else "CJK",
                        fontSize=size, textAnchor=anchor, fillColor=color))
 
@@ -35,7 +36,7 @@ def box(drawing, x, y, width, height, title, subtitle="", *, fill=colors.white):
     label(drawing, x + width / 2, y + height / 2 + (5 if subtitle else -4),
           title, bold=True)
     if subtitle:
-        label(drawing, x + width / 2, y + height / 2 - 14, subtitle, size=11)
+        label(drawing, x + width / 2, y + height / 2 - 14, subtitle, size=12)
 
 
 def arrow(drawing, points):
@@ -52,71 +53,67 @@ def arrow(drawing, points):
 
 
 def architecture():
-    drawing = Drawing(720, 570)
+    drawing = Drawing(720, 395)
     actors = [
-        (10, "人類玩家", "bc.py client"),
-        (188, "本組 AI", "bc.py ai"),
-        (366, "AI 子行程", "server --bots K"),
-        (544, "他組玩家", "BC/1.0 程式"),
+        (8, "人類玩家", "bc.py client"),
+        (186, "本組 AI", "bc.py ai"),
+        (364, "本機 AI 子行程", "由 --bots 啟動"),
+        (542, "他組玩家", "BC/1.0 程式"),
     ]
-    for x, title, subtitle in actors:
-        box(drawing, x, 500, 166, 48, title, subtitle, fill=BLUE)
-        drawing.add(Line(x + 83, 500, x + 83, 480, strokeColor=EDGE))
-    drawing.add(Line(93, 480, 627, 480, strokeColor=EDGE))
-    arrow(drawing, [(360, 480), (360, 443)])
-    label(drawing, 374, 457, "TCP 雙向通訊／UTF-8 JSON Lines", size=11, anchor="start")
-
-    drawing.add(Rect(10, 122, 700, 320, rx=12, ry=12, fillColor=PALE,
+    drawing.add(Rect(7, 6, 706, 280, rx=12, ry=12, fillColor=PALE,
                      strokeColor=EDGE, strokeWidth=1.2))
-    label(drawing, 28, 418, "伺服器行程：bc.py server", bold=True, anchor="start")
-    box(drawing, 28, 333, 180, 56, "A9 接收與切行", "handle_conn()")
-    box(drawing, 248, 333, 180, 56, "A2 JSON 解碼", "decode_line() → dict")
-    box(drawing, 468, 333, 222, 56, "欄位與狀態檢查", "A3／訊息 schema／A7")
-    arrow(drawing, [(208, 361), (248, 361)])
-    arrow(drawing, [(428, 361), (468, 361)])
+    for x, title, subtitle in actors:
+        box(drawing, x, 329, 170, 55, title, subtitle, fill=BLUE)
+        arrow(drawing, [(x + 79, 329), (x + 79, 287)])
+        arrow(drawing, [(x + 91, 287), (x + 91, 329)])
+    label(drawing, 28, 259, "bc.py server", bold=True, size=16, anchor="start")
+    label(drawing, 690, 259, "每位玩家各自建立 TCP 連線　／　UTF-8 JSON Lines", anchor="end")
 
-    box(drawing, 28, 240, 300, 58, "遊戲引擎 GameMixin", "階段／回合／判定／廣播", fill=GREEN)
-    box(drawing, 430, 240, 260, 58, "Server／Player 共用狀態", "on_* 填答、changed.set()", fill=GOLD)
-    arrow(drawing, [(579, 333), (579, 298)])
-    label(drawing, 589, 313, "合法訊息", size=10, anchor="start")
-    arrow(drawing, [(430, 273), (328, 273)])
-    arrow(drawing, [(328, 258), (430, 258)])
-    label(drawing, 379, 290, "讀寫／事件喚醒", size=10)
+    box(drawing, 27, 173, 190, 62, "接收與解碼", "handle_conn → decode_line")
+    box(drawing, 263, 173, 194, 62, "分派前的檢查", "dispatch → check_message")
+    box(drawing, 503, 173, 190, 62, "訊息處理器", "on_* 寫入合法行動", fill=GOLD)
+    arrow(drawing, [(217, 204), (263, 204)])
+    arrow(drawing, [(457, 204), (503, 204)])
+    label(drawing, 480, 214, "通過", size=11)
 
-    box(drawing, 28, 142, 300, 58, "B16 JSON Lines 日誌", "{ts, dir, peer, msg}／UTF-8")
-    box(drawing, 430, 142, 260, 58, "A8 Conn.send() → 佇列", "獨立 writer task → TCP", fill=BLUE)
-    arrow(drawing, [(178, 240), (178, 200)])
-    arrow(drawing, [(270, 240), (270, 220), (560, 220), (560, 200)])
-    label(drawing, 402, 226, "broadcast()／send()", size=10)
-    label(drawing, 28, 88, "共用模組：wire.py、messages.py、validators.py、errors.py", size=12, anchor="start")
-    label(drawing, 28, 63, "生命週期：LOBBY → COMMIT → PLAY → END → OVER", size=12, anchor="start")
-    label(drawing, 28, 35, "接收經檢查後才填答；送出依每連線 FIFO；所有玩家走同一套協定。", size=12, anchor="start")
+    box(drawing, 27, 42, 190, 65, "每局一份伺服器日誌", "ts / dir / peer / msg")
+    box(drawing, 263, 42, 194, 65, "各連線的傳送路徑", "Conn.send → FIFO → TCP", fill=BLUE)
+    box(drawing, 503, 42, 190, 65, "遊戲引擎 GameMixin", "推進回合、驗證、排名", fill=GREEN)
+    arrow(drawing, [(122, 173), (122, 107)])
+    label(drawing, 132, 135, "recv", size=12, anchor="start")
+    arrow(drawing, [(263, 73), (217, 73)])
+    label(drawing, 240, 84, "send", size=11)
+    arrow(drawing, [(360, 173), (360, 107)])
+    label(drawing, 370, 135, "拒絕時回 ERROR", size=12, anchor="start")
+    arrow(drawing, [(598, 173), (598, 107)])
+    label(drawing, 588, 135, "通知狀態改變", size=12, anchor="end")
+    arrow(drawing, [(503, 73), (457, 73)])
+    label(drawing, 480, 84, "送出", size=11)
+    label(drawing, 360, 19, "圖示以遊戲行動為例。解碼錯誤由接收端直接回覆，PING 由處理器直接回覆 PONG。", size=12)
     return drawing
 
 
 def concurrency():
-    drawing = Drawing(720, 410)
-    drawing.add(Rect(12, 85, 696, 300, rx=12, ry=12, fillColor=PALE,
-                     strokeColor=EDGE, strokeWidth=1.2))
-    label(drawing, 28, 363, "伺服器：同一個 asyncio 事件迴圈", bold=True, anchor="start")
-    box(drawing, 28, 310, 210, 38, "各連線的接收任務", fill=BLUE)
-    box(drawing, 482, 310, 210, 38, "遊戲任務 run_game()", fill=GREEN)
-    box(drawing, 28, 230, 210, 48, "check_message() → on_*", "檢查與填答之間無 await")
-    box(drawing, 269, 230, 182, 48, "Server 共用欄位", "cur_guess／feedback", fill=GOLD)
-    box(drawing, 482, 230, 210, 48, "wait_until(cond)", "changed 喚醒後重查條件")
-    arrow(drawing, [(133, 310), (133, 278)])
-    arrow(drawing, [(587, 310), (587, 278)])
-    arrow(drawing, [(238, 254), (269, 254)])
-    arrow(drawing, [(451, 254), (482, 254)])
-    label(drawing, 595, 289, "開窗後等待", size=10, anchor="start")
-    box(drawing, 28, 117, 664, 59, "每連線：Conn.send() → 有界 Queue → writer task → TCP",
-        "入列不等待網路；慢速或故障連線各自處理", fill=BLUE)
-    arrow(drawing, [(133, 230), (133, 176)])
-    arrow(drawing, [(587, 230), (587, 176)])
-    label(drawing, 142, 198, "ERROR／PONG／CHAT", size=11, anchor="start")
-    label(drawing, 578, 198, "broadcast()／send()", size=11, anchor="end")
-    label(drawing, 28, 52, "人類端：stdin 執行緒 → asyncio.Queue → 提示任務", size=12, anchor="start")
-    label(drawing, 28, 27, "網路接收獨立運作；PING、畫面更新與自動揭示不必等待人類輸入。", size=12, anchor="start")
+    drawing = Drawing(720, 327)
+    # 圖中時間由上往下。狀態與事件位於同一個 Server 物件內。
+    for x, title, subtitle, fill in [
+            (8, "連線接收任務", "handle_conn()", BLUE),
+            (250, "Server 共用狀態", "欄位與 changed 事件", GOLD),
+            (492, "遊戲主流程", "collect_guess()", GREEN)]:
+        box(drawing, x, 262, 220, 56, title, subtitle, fill=fill)
+        drawing.add(Line(x + 110, 262, x + 110, 22, strokeColor=colors.HexColor("#bccad8"),
+                         strokeWidth=1, strokeDashArray=[4, 4]))
+    for y, start, end, caption in [
+            (223, 602, 360, "1. 開啟 guess_open"),
+            (160, 118, 360, "2. 寫入 cur_guess，關閉視窗"),
+            (108, 118, 360, "3. changed.set()"),
+            (55, 360, 602, "4. 喚醒後重查條件")]:
+        arrow(drawing, [(start, y), (end, y)])
+        label(drawing, (start + end) / 2, y + 9, caption, size=13, bold=True)
+    for x, y, note in [(602, 196, "廣播 TURN 後等待"), (118, 196, "收到並驗證 GUESS"),
+                       (602, 27, "取得喊數，準備收回報")]:
+        drawing.add(Rect(x - 80, y - 5, 160, 20, fillColor=colors.white, strokeColor=None))
+        label(drawing, x, y, note, size=13)
     return drawing
 
 
@@ -128,6 +125,11 @@ def main():
     for heading in (layout.H1, layout.H2, layout.H3):
         heading.keepWithNext = True
 
+    layout.BODY.leading = 15.1
+    layout.CELL.leading = 12.5
+    # 兩張圖在 Markdown 和 PDF 使用同一份圖說。
+    image_line = re.compile(r"^!\[([^\]]+)\]\(([^)]+)\)\s*$", re.MULTILINE)
+    captions = {path: title for title, path in image_line.findall(SOURCE.read_text(encoding="utf-8"))}
     figures = {
         "figures/protocol-architecture.svg": architecture,
         "figures/protocol-concurrency.svg": concurrency,
@@ -137,15 +139,17 @@ def main():
         path.parent.mkdir(parents=True, exist_ok=True)
         renderSVG.drawToFile(create(), str(path))
         svg = path.read_text(encoding="utf-8")
+        title = escape(captions[relative])
+        svg = svg.replace("<title>...</title>", f"<title>{title}</title>")
+        svg = svg.replace("\t<desc>...</desc>\n", "")
         svg = svg.replace("font-family: CJKb;", "font-family: 'Microsoft JhengHei', sans-serif; font-weight: bold;")
         svg = svg.replace("font-family: CJK;", "font-family: 'Microsoft JhengHei', sans-serif;")
         path.write_text(svg, encoding="utf-8")
         print("WROTE", path.relative_to(ROOT))
 
     build_text = layout.build
-    image_line = re.compile(r"^!\[([^\]]+)\]\(([^)]+)\)\s*$", re.MULTILINE)
 
-    def build_with_figures(md, width):
+    def build_section(md, width):
         result = []
         start = 0
         for match in image_line.finditer(md):
@@ -160,7 +164,21 @@ def main():
             ]))
             start = match.end()
         result.extend(build_text(md[start:], width))
+        for item in result:
+            if isinstance(item, Table):
+                item.setStyle(TableStyle([
+                    ("TOPPADDING", (0, 0), (-1, -1), 2.25),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 2.25),
+                ]))
         return result
+
+    def build_with_figures(md, width):
+        pages = []
+        for section in re.split(r"^---[ \t]*$", md, flags=re.MULTILINE):
+            if pages:
+                pages.append(PageBreak())
+            pages.extend(build_section(section, width))
+        return pages
 
     layout.build = build_with_figures
     layout.main(str(SOURCE), str(DESTINATION), "系統架構、並行模型與協定處理")
