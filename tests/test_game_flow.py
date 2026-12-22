@@ -52,6 +52,7 @@ class FakeConn:
         self.player = None
         self._peer = peer
         self._closed = False
+        self.flushed = False
 
     @property
     def connected(self):
@@ -74,6 +75,17 @@ class FakeConn:
 
     def close(self):
         self._closed = True
+
+    async def wait_closed(self):
+        """模擬真的 `Conn`：待送資料要幾個排程回合才寫得進 socket。
+
+        真正的 writer task 是獨立的 asyncio task，`close()` 只是排入哨兵。
+        這裡用幾次 `sleep(0)` 代表那幾個回合，並在真的送完時立旗標——
+        流程若沒等它就往下走，旗標會停在 False，測試就抓得到。
+        """
+        for _ in range(3):
+            await asyncio.sleep(0)
+        self.flushed = True
 
     # --- 測試用 ---
     def of(self, kind):
@@ -906,6 +918,53 @@ def test_disconnecting_after_a_valid_guess_forfeits_in_the_same_turn():
                 assert srv.alive_ids(list(srv.players)) == [responder.pid]
             finally:
                 await stop(srv, task)
+    asyncio.run(main())
+
+
+# ---------------------------------------------------------------------------
+# B18：行程收尾時，待送的 GAME_OVER 不能被丟掉
+# ---------------------------------------------------------------------------
+
+def test_game_over_is_flushed_before_run_game_returns():
+    """`run_game()` 不可以在傳送佇列排空前就回傳。
+
+    `conn.send()` 只是把訊息放進佇列，真正寫 socket 的是 `Conn` 的 writer
+    task。流程若排完關閉就走，`asyncio.run()` 收尾時會取消那些 task，
+    待送資料全部丟掉——**伺服器日誌裡有 GAME_OVER，玩家卻一則都沒收到**。
+
+    這種壞法不會讓任何東西報錯，只是對方「什麼都沒等到」，所以先前
+    302 項測試與 48 項官方測資全過也抓不到：那些測試都直接讀伺服器端的
+    `conn.sent`，而資料確實有進佇列。要抓到它，得檢查的是「有沒有等它送完」。
+    """
+    async def main():
+        with tempfile.TemporaryDirectory() as log_dir:
+            srv, clients, _, _ = await _play_two_player_game(log_dir)
+            for c in clients:
+                assert c.conn.has("GAME_OVER"), f"{c.name} 的佇列裡沒有 GAME_OVER"
+                assert c.conn.flushed, (
+                    f"run_game() 在 {c.name} 的待送資料排空前就回傳了；"
+                    "行程結束時這則 GAME_OVER 會被丟掉")
+    asyncio.run(main())
+
+
+def test_a_client_that_never_drains_cannot_hang_the_server():
+    """對方不讀時要放棄等待，不能讓整台伺服器陪著卡住（§5.3-1）。
+
+    等待排空必須有上限，否則一個不讀 socket 的客戶端就能讓 `--games 0`
+    的伺服器永遠開不了下一局。
+    """
+    async def main():
+        class NeverDrains(FakeConn):
+            async def wait_closed(self):
+                await asyncio.Event().wait()        # 永遠不會完成
+
+        with tempfile.TemporaryDirectory() as log_dir:
+            srv = Server(make_args(log_dir, players=2))
+            srv.conns.add(NeverDrains())
+            loop = asyncio.get_running_loop()
+            started = loop.time()
+            await asyncio.wait_for(srv.drain_conns(timeout=0.05), 2)
+            assert loop.time() - started < 1.5, "放棄等待的上限沒有生效"
     asyncio.run(main())
 
 

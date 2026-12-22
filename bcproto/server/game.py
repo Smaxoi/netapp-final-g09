@@ -147,9 +147,47 @@ class GameMixin:
         })
 
     def close_all_conns(self) -> None:
-        """一局結束後關閉本局所有連線（§5.3-6），含未完成 `HELLO` 的。"""
+        """一局結束後關閉本局所有連線（§5.3-6），含未完成 `HELLO` 的。
+
+        只是「排入關閉」：`Conn.close()` 把哨兵放進傳送佇列的最後面，前面
+        已排入的訊息仍會照 FIFO 送出。真正送完要等 `drain_conns()`。
+        """
         for conn in list(self.conns):
             conn.close()
+
+    async def drain_conns(self, timeout: float = 3.0) -> None:
+        """等到待送資料真的寫進 socket 為止（§5.3-6）。
+
+        **沒有這一步，最後一則 `GAME_OVER` 會送不出去。** `conn.send()` 只是
+        放進佇列，真正寫 socket 的是 `Conn` 的 writer task；`close_all_conns()`
+        是同步的，排完關閉就回來了。接著 `run_game()` 結束、`serve()` 結束、
+        `asyncio.run()` 收尾時把剩下的 task 一律取消——writer task 吃到
+        `CancelledError` 會走 `_abort_transport()`，**佇列裡還沒送的全部丟掉**。
+        伺服器日誌裡有 GAME_OVER（日誌是同步寫的），玩家卻什麼都沒收到。
+
+        這個洞之所以躲過先前所有測試，是因為 `--bots K` 時 `stop_bots()` 裡的
+        `await` 剛好把控制權讓給事件迴圈，writer task 趁那幾個排程回合把東西
+        送完了。`--bots 0` 時 `stop_bots()` 兩個迴圈都是空的，**整個協程碰不到
+        任何 await**，不會讓出控制權，於是行程帶著滿佇列直接結束。靠排程的
+        巧合不算修好：助教是在 Ubuntu + Python 3.10 評分，不同版本的收尾順序
+        不一樣，本機過不代表那邊過。
+
+        設上限是因為對方可能根本不讀（TCP 送不出去，`drain()` 會一直卡著）。
+        等不到就放棄往下走，不讓一個壞掉的客戶端拖住整台伺服器（§5.3-1）。
+        取消這個等待不會取消 writer task（見 `Conn.wait_closed()`），所以放棄
+        等待之後它仍可能把東西送出去，只是我們不再為它停留。
+        """
+        conns = list(self.conns)
+        if not conns:
+            return
+        waits = asyncio.gather(*(conn.wait_closed() for conn in conns),
+                               return_exceptions=True)
+        try:
+            await asyncio.wait_for(waits, timeout)
+        except asyncio.TimeoutError:
+            # 3.11 起 asyncio.TimeoutError 就是內建的 TimeoutError，
+            # 寫 asyncio.TimeoutError 兩邊都接得到，3.10 也不例外。
+            pass
 
     # ==================================================================
     # B16：§5.6 的 JSON Lines 日誌
@@ -621,6 +659,7 @@ class GameMixin:
             self.phase = "OVER"
             self.games_played += 1
             self.close_all_conns()
+            await self.drain_conns()   # GAME_OVER 要真的送出去才算結束
             await self.stop_bots()
             self.close_log()
 
@@ -667,6 +706,7 @@ class GameMixin:
             server.close()
             await server.wait_closed()
             self.close_all_conns()
+            await self.drain_conns()
             self.close_log()
 
     # ==================================================================
