@@ -232,7 +232,7 @@ python bc.py ai --host 127.0.0.1 --port 5040 --name G07-AI --team G07 --quiet
 │   ├── 協定陷阱核對.md        # 規範與回歸案例
 │   └── evidence/             # 測試輸出、日誌與外網連通證據
 ├── tools/                    # 實驗、探測與排版工具
-└── tests/                    # 307 項單元與整合測試
+└── tests/                    # 309 項單元與整合測試
 ```
 
 `Server` 由兩個人共用，但切成三個檔案：狀態契約（`server/__init__.py`）、訊息驗證（`net.py`、`checks.py`，唐偉捷）、遊戲流程（`game.py`，彭明山）。分工沿「訊息驗證」與「遊戲流程」的接縫切開，而不是照 `server`／`client`／`ai` 切——後者會變成 40/35/25 的不平均分配。
