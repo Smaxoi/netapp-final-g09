@@ -204,6 +204,7 @@ python bc.py ai --host 127.0.0.1 --port 5040 --name G07-AI --team G07 --quiet
 ├── requirements.txt          # 執行時相依套件（目前為空，只用標準函式庫）
 ├── requirements-dev.txt      # 開發與排版工具
 ├── README.md                 # 本說明文件
+├── 設計報告-G07.pdf           # §6.2 的設計報告（23 頁，五章合併）
 ├── bcproto/                  # 實作本體（約 3600 行）
 │   ├── wire.py               # JSON Lines 框架、4096 位元組上限   │ 唐偉捷
 │   ├── validators.py         # 欄位型別與值的基本驗證             │ 唐偉捷
@@ -224,7 +225,9 @@ python bc.py ai --host 127.0.0.1 --port 5040 --name G07-AI --team G07 --quiet
 │       └── stratagy.py       # 喊數策略                          │ 古晏慈
 ├── logs/                     # 伺服器日誌（每局一檔，JSON Lines）
 ├── docs/
-│   ├── 系統架構與協定設計.md  # 設計報告：架構、並行模型、錯誤處理
+│   ├── 系統架構與協定設計.md  # 設計報告第一章（唐偉捷，含兩張 SVG 圖）
+│   ├── 報告/                 # 設計報告第二～五章的 Markdown 原始檔
+│   ├── figures/              # 第一章的架構與並行模型圖
 │   ├── 部署與登記.md          # 啟動、連線與登記步驟
 │   ├── 協定陷阱核對.md        # 規範與回歸案例
 │   └── evidence/             # 測試輸出、日誌與外網連通證據
@@ -240,12 +243,12 @@ Markdown 原始檔重新排版合併而成，統一為黑白版面：
 | 章 | 內容 | 原始檔 |
 |---|---|---|
 | 一 | 系統架構、並行模型與協定處理 | `docs/系統架構與協定設計.md` |
-| 二 | 伺服器狀態機、穩健性與測試 | `報告草稿-彭明山.md` |
-| 三 | AI 策略與客戶端設計 | `報告草稿-古晏慈.md` |
-| 四 | 100 局實驗 | `報告草稿-100局實驗.md` |
-| 五 | 組員分工與貢獻比例 | `報告草稿-分工與貢獻.md` |
+| 二 | 伺服器狀態機、穩健性與測試 | `docs/報告/報告草稿-彭明山.md` |
+| 三 | AI 策略與客戶端設計 | `docs/報告/報告草稿-古晏慈.md` |
+| 四 | 100 局實驗 | `docs/報告/報告草稿-100局實驗.md` |
+| 五 | 組員分工與貢獻比例 | `docs/報告/報告草稿-分工與貢獻.md` |
 
-各章的 Markdown 與單章 PDF 一併保留，便於各自修改後重新合併。全組期末投影片仍需另行完成。
+各章的 Markdown 原始檔保留在 `docs/報告/`（唐偉捷那章在 `docs/系統架構與協定設計.md`，因為他的 `tools/build_protocol_report.py` 以該路徑為輸入），改完重跑合併腳本即可。全組期末投影片仍需另行完成。
 
 ---
 
@@ -390,7 +393,7 @@ Windows 背景啟動可使用 `tools/start_server.ps1 -Port 8000`；4 人到齊�
 |---|---|---|
 | Claude、Claude Code | 協助遊戲引擎的開發、除錯與測試 | 共用運算（`bcproto/rules.py`）、`bcproto/server/game.py` 的五階段狀態機、回合循環、逾時、一致性檢查、揭示驗證、名次與日誌；`tests/test_rules.py`、`test_game_flow.py`、`test_server_state.py`、`test_server_bots.py` |
 | Claude、Claude Code | 協助撰寫實驗、排版與檢查工具 | `tools/c17_experiment.py`、`tools/c17_stats.py`、`tools/t1_vs_reference.py`、`tools/md2pdf.py`、`tools/check_error_order.py` |
-| Claude、Claude Code | 協助整理專案文件與設計報告 | `進度表.md`、`規範檢核表.md`、`任務依賴表.md`、`Server狀態契約.md`、`實作計畫.md`、README 的架構與測試章節；`報告草稿-彭明山.md`、`報告草稿-100局實驗.md`；`docs/evidence/` 中 C17、T1 與 §13 核對的說明 |
+| Claude、Claude Code | 協助整理專案文件與設計報告 | `進度表.md`、`規範檢核表.md`、`任務依賴表.md`、`Server狀態契約.md`、`實作計畫.md`、README 的架構與測試章節；`docs/報告/` 下的彭明山、100 局實驗與分工貢獻三章；`docs/evidence/` 中 C17、T1 與 §13 核對的說明 |
 | Claude、Claude Code | 協助逐款核對規範條文與程式 | §11.3、§12、§13 的逐款核對；據此修正 §12.2-3 的斷線移出、§11.3 的名次並列順序，並補上對應的回歸測試 |
 
 完整聲明另併入設計報告。
