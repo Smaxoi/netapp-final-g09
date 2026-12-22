@@ -81,6 +81,7 @@ HEAD_BG = colors.HexColor("#eef1f5")
 CODE_BG = colors.HexColor("#f5f6f8")
 QUOTE_BG = colors.HexColor("#fbf7ec")
 CODE_FG = colors.HexColor("#8a2f2f")
+QUOTE_BAR = colors.HexColor("#d9ad4a")
 
 
 def style(name, **kw):
@@ -103,11 +104,45 @@ QUOTE = style("quote", fontSize=9.5, leading=15, spaceAfter=4,
               textColor=colors.HexColor("#4a4336"))
 LI = style("li", spaceAfter=3.5, leftIndent=13, bulletIndent=3)
 
+# 圖片掛鉤。本檔不內建任何圖形後端：![說明](路徑) 預設直接略過。
+# 合併報告的腳本會把這個換成自己的解析函式，簽名是
+# resolver(路徑, 說明, 可用寬度) -> flowable 串列。
+IMAGE_RESOLVER = None
+
 INLINE_CODE = re.compile(r"`([^`]+)`")
 BOLD = re.compile(r"\*\*([^*]+)\*\*")
 # 單星號斜體。必須在 BOLD 之後才替換，否則 ** 會先被這條吃掉半邊。
 ITALIC = re.compile(r"(?<!\*)\*([^*\n]+)\*(?!\*)")
 LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+
+
+def monochrome():
+    """把色盤整組換成灰階，給合併版的設計報告用。
+
+    單章各自輸出時用藍色強調色沒問題，但五章合成一份要黑白印，
+    藍色標題印出來會變成一片中灰，跟內文的深灰分不開——螢幕上看得出
+    層次，印出來反而比純黑的標題更難讀。所以不是「把藍色轉灰」，
+    而是**重新指定**：標題給純黑，底色與格線自己挑過明度。
+
+    style() 產生的 ParagraphStyle 在 import 時就把顏色記下來了，改全域
+    變數不會回頭影響它們，所以要逐一改 textColor；build() 裡的底色與
+    格線則是呼叫當下才讀全域，改變數就夠。
+    """
+    global ACCENT, RULE, HEAD_BG, CODE_BG, QUOTE_BG, CODE_FG, QUOTE_BAR
+    ACCENT = colors.HexColor("#000000")
+    RULE = colors.HexColor("#8c8c8c")
+    HEAD_BG = colors.HexColor("#e6e6e6")
+    CODE_BG = colors.HexColor("#f3f3f3")
+    QUOTE_BG = colors.HexColor("#eeeeee")
+    CODE_FG = colors.HexColor("#1a1a1a")
+    QUOTE_BAR = colors.HexColor("#4d4d4d")
+    for st in (H1, H2, CELLH):
+        st.textColor = ACCENT
+    QUOTE.textColor = colors.HexColor("#303030")
+    # 內文預設的 #15181c 帶一點藍，三個通道差 7——螢幕上看不出來，
+    # 但這份報告的用意就是整份無彩，留著就不算做到。改成中性近黑。
+    for st in (BODY, CELL, H3, LI):
+        st.textColor = colors.HexColor("#181818")
 
 
 def inline(text):
@@ -128,6 +163,13 @@ def inline(text):
     return text
 
 
+def cjk_has(ch, _cmap={}):
+    """中文字型有沒有這個字。第一次呼叫時才去讀字型的 cmap。"""
+    if not _cmap:
+        _cmap.update(pdfmetrics.getFont("CJK").face.charToGlyph)
+    return ord(ch) in _cmap
+
+
 def code_runs(raw):
     """把行內程式碼排成 <font> 片段，中文不能交給等寬字型。
 
@@ -137,21 +179,25 @@ def code_runs(raw):
     非 ASCII 兩種連續段落，前者用 Mono，後者用中文字型，顏色一致。
     """
     hexc = CODE_FG.hexval()[2:]
-    out, buf, buf_ascii = [], [], None
+    out, buf, buf_mono = [], [], None
 
     def flush():
         if not buf:
             return
-        face, size = ("Mono", 9) if buf_ascii else ("CJK", 9.6)
+        face, size = ("Mono", 9) if buf_mono else ("CJK", 9.6)
         out.append('<font face="%s" size="%s" color="#%s">%s</font>'
                    % (face, size, hexc, _html.escape("".join(buf), quote=False)))
         buf.clear()
 
     for ch in raw:
-        is_ascii = ch.isascii()
-        if buf and is_ascii != buf_ascii:
+        # 判斷依據是「哪個字型畫得出這個字」，不是「是不是 ASCII」——
+        # ASCII 只是個好用的代理條件，會在邊界上出錯。實際踩到的是
+        # 下標數字：微軟正黑體沒有 ₁ ₂（上標 ² ³ 倒是有），按 ASCII 分
+        # 會把它丟給中文字型，印出來是一片空白，而 Consolas 其實畫得出來。
+        use_mono = ch.isascii() or not cjk_has(ch)
+        if buf and use_mono != buf_mono:
             flush()
-        buf_ascii = is_ascii
+        buf_mono = use_mono
         buf.append(ch)
     flush()
     return "".join(out)
@@ -177,6 +223,13 @@ def build(md, width):
         s = line.strip()
 
         if not s:
+            i += 1
+            continue
+
+        m = re.match(r"^!\[(.*)\]\((.*)\)$", s)
+        if m:
+            if IMAGE_RESOLVER is not None:
+                out.extend(IMAGE_RESOLVER(m.group(2), m.group(1), width))
             i += 1
             continue
 
@@ -254,7 +307,7 @@ def build(md, width):
             out.append(Table(cells, colWidths=[width],
                              style=TableStyle([
                                  ("BACKGROUND", (0, 0), (-1, -1), QUOTE_BG),
-                                 ("LINEBEFORE", (0, 0), (0, -1), 2.2, colors.HexColor("#d9ad4a")),
+                                 ("LINEBEFORE", (0, 0), (0, -1), 2.2, QUOTE_BAR),
                                  ("LEFTPADDING", (0, 0), (-1, -1), 9),
                                  ("RIGHTPADDING", (0, 0), (-1, -1), 8),
                                  ("TOPPADDING", (0, 0), (-1, -1), 5),
